@@ -94,6 +94,31 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var scopeHintLabel: NSTextField?
     var syncLockScreenSwitch: NSSwitch?
 
+    // Lịch Ngày & Đêm (Zero-Polling One-Shot Timer: không đếm mỗi giây, 0% CPU, 0MB RAM thừa)
+    var dayNightEnabled: Bool = false
+    var dayStartHour: Int = 5
+    var dayStartMinute: Int = 0
+    var nightStartHour: Int = 18
+    var nightStartMinute: Int = 0
+    var dayVideoPath: String = ""
+    var nightVideoPath: String = ""
+    var currentLoadedVideoURL: URL?
+    var dayNightTimer: Timer?
+
+    var dayNightSwitch: NSSwitch?
+    var dayTimePicker: NSDatePicker?
+    var nightTimePicker: NSDatePicker?
+    var dayVideoLabel: NSTextField?
+    var nightVideoLabel: NSTextField?
+
+    let savedDayNightEnabledKey = "SavedDayNightEnabledV1"
+    let savedDayStartHourKey = "SavedDayStartHourV1"
+    let savedDayStartMinuteKey = "SavedDayStartMinuteV1"
+    let savedNightStartHourKey = "SavedNightStartHourV1"
+    let savedNightStartMinuteKey = "SavedNightStartMinuteV1"
+    let savedDayVideoPathKey = "SavedDayVideoPathV1"
+    let savedNightVideoPathKey = "SavedNightVideoPathV1"
+
     let savedSyncLockKey = "SavedSyncLockScreenSettingsV1"
     let savedLockGravityKey = "SavedLockGravityMode"
     let savedLockZoomKey = "SavedLockZoomScale"
@@ -267,6 +292,23 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             lockSaturationValue = saturationValue
         }
 
+        // Nạp cấu hình Lịch Ngày & Đêm (mặc định: 05:00 sáng & 18:00 tối)
+        dayNightEnabled = UserDefaults.standard.bool(forKey: savedDayNightEnabledKey)
+        if UserDefaults.standard.object(forKey: savedDayStartHourKey) != nil {
+            dayStartHour = max(0, min(23, UserDefaults.standard.integer(forKey: savedDayStartHourKey)))
+        }
+        if UserDefaults.standard.object(forKey: savedDayStartMinuteKey) != nil {
+            dayStartMinute = max(0, min(59, UserDefaults.standard.integer(forKey: savedDayStartMinuteKey)))
+        }
+        if UserDefaults.standard.object(forKey: savedNightStartHourKey) != nil {
+            nightStartHour = max(0, min(23, UserDefaults.standard.integer(forKey: savedNightStartHourKey)))
+        }
+        if UserDefaults.standard.object(forKey: savedNightStartMinuteKey) != nil {
+            nightStartMinute = max(0, min(59, UserDefaults.standard.integer(forKey: savedNightStartMinuteKey)))
+        }
+        dayVideoPath = UserDefaults.standard.string(forKey: savedDayVideoPathKey) ?? ""
+        nightVideoPath = UserDefaults.standard.string(forKey: savedNightVideoPathKey) ?? ""
+
         let launchAgentsDir = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/LaunchAgents")
         let plistURL = launchAgentsDir.appendingPathComponent("com.kmo.KMO_LiveWallpaper.plist")
@@ -284,6 +326,8 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(screensDidChange), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         nc.addObserver(self, selector: #selector(occlusionDidChange(_:)), name: NSWindow.didChangeOcclusionStateNotification, object: nil)
+        nc.addObserver(self, selector: #selector(systemClockOrDayChanged), name: .NSSystemClockDidChange, object: nil)
+        nc.addObserver(self, selector: #selector(systemClockOrDayChanged), name: .NSCalendarDayChanged, object: nil)
 
         let wsnc = NSWorkspace.shared.notificationCenter
         wsnc.addObserver(self, selector: #selector(screenDidSleep), name: NSWorkspace.screensDidSleepNotification, object: nil)
@@ -304,7 +348,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         dnc.addObserver(self, selector: #selector(screenSaverDidStart), name: NSNotification.Name("com.apple.screensaver.didstart"), object: nil)
         dnc.addObserver(self, selector: #selector(screenSaverDidStop), name: NSNotification.Name("com.apple.screensaver.didstop"), object: nil)
 
-        if let targetURL = activeVideoURL {
+        if let targetURL = (dayNightEnabled ? resolvedScheduledVideoURL() : nil) ?? activeVideoURL {
             resolveAndLoadVideo(originalURL: targetURL)
             LockScreenManager.shared.registerExtension()
             syncLockScreenPreferencesToExtension()
@@ -312,6 +356,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 LockScreenManager.shared.updateActiveVideo(url: targetURL)
             }
         }
+        scheduleNextDayNightTransition()
 
         startCeilingMonitor()
         if !isBackgroundLaunch {
@@ -774,7 +819,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func buildControlWindowIfNeeded() {
         guard controlWindow == nil else { return }
-        let rect = NSRect(x: 0, y: 0, width: 476, height: 860)
+        let rect = NSRect(x: 0, y: 0, width: 476, height: 760)
         let win = NSWindow(
             contentRect: rect,
             styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
@@ -796,10 +841,25 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         let margin: CGFloat = 20
         let cardW: CGFloat = rect.width - margin * 2 // 436
+        let footerH: CGFloat = 78
+        let titlebarInset: CGFloat = 30
 
-        // 1. CARD 1: Video & Tuỳ chọn phát (Height: 126)
-        let card1 = makeCard(frame: NSRect(x: margin, y: 712, width: cardW, height: 126))
-        visualEffect.addSubview(card1)
+        // Khu vực cuộn mượt cho 5 Card (giữ Footer cố định ở đáy)
+        let scrollFrame = NSRect(x: 0, y: footerH, width: rect.width, height: rect.height - footerH - titlebarInset)
+        let scrollView = NSScrollView(frame: scrollFrame)
+        scrollView.drawsBackground = false
+        scrollView.hasVerticalScroller = true
+        scrollView.autohidesScrollers = true
+        scrollView.scrollerStyle = .overlay
+        visualEffect.addSubview(scrollView)
+
+        let docHeight: CGFloat = 918
+        let docView = NSView(frame: NSRect(x: 0, y: 0, width: rect.width, height: docHeight))
+        scrollView.documentView = docView
+
+        // 1. CARD 1: Video & Tuỳ chọn phát (Height: 126, y: 780)
+        let card1 = makeCard(frame: NSRect(x: margin, y: 780, width: cardW, height: 126))
+        docView.addSubview(card1)
 
         addRowIcon("film", to: card1, y: 93)
         card1.addSubview(makeLabel("Video nền", frame: NSRect(x: 40, y: 92, width: 85, height: 20), bold: false, size: 13))
@@ -835,9 +895,64 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         fpsSegment?.frame = NSRect(x: 196, y: 10, width: 228, height: 24)
         card1.addSubview(fpsSegment!)
 
-        // 2. CARD 2: Khung hình & Màu sắc (Height: 306)
-        let card2 = makeCard(frame: NSRect(x: margin, y: 394, width: cardW, height: 306))
-        visualEffect.addSubview(card2)
+        // 1.5. CARD LỊCH NGÀY & ĐÊM (Height: 126, y: 642) - Tối đa 2 video, 0% CPU không đếm
+        let cardSchedule = makeCard(frame: NSRect(x: margin, y: 642, width: cardW, height: 126))
+        docView.addSubview(cardSchedule)
+
+        addRowIcon("sun.and.horizon.fill", to: cardSchedule, y: 93)
+        cardSchedule.addSubview(makeLabel("Tự động đổi video Ngày & Đêm", frame: NSRect(x: 40, y: 92, width: 320, height: 20), bold: false, size: 13))
+
+        dayNightSwitch = NSSwitch(frame: NSRect(x: 384, y: 89, width: 40, height: 22))
+        dayNightSwitch?.state = dayNightEnabled ? .on : .off
+        dayNightSwitch?.target = self
+        dayNightSwitch?.action = #selector(toggleDayNightSwitch)
+        cardSchedule.addSubview(dayNightSwitch!)
+
+        addRowDivider(to: cardSchedule, y: 82)
+
+        // Hàng Video Ban Ngày (☀️)
+        addRowIcon("sun.max.fill", to: cardSchedule, y: 51)
+        cardSchedule.addSubview(makeLabel("Ngày", frame: NSRect(x: 40, y: 50, width: 42, height: 20), bold: false, size: 13))
+
+        dayTimePicker = makeTimePicker(hour: dayStartHour, minute: dayStartMinute, frame: NSRect(x: 84, y: 48, width: 76, height: 24), action: #selector(dayNightTimeChanged))
+        cardSchedule.addSubview(dayTimePicker!)
+
+        let dayDisplay = dayVideoPath.isEmpty ? "Chưa chọn" : URL(fileURLWithPath: dayVideoPath).lastPathComponent
+        dayVideoLabel = makeLabel(dayDisplay, frame: NSRect(x: 166, y: 50, width: 176, height: 20), bold: false, size: 12, secondary: true)
+        dayVideoLabel?.lineBreakMode = .byTruncatingMiddle
+        dayVideoLabel?.alignment = .right
+        cardSchedule.addSubview(dayVideoLabel!)
+
+        let chooseDayBtn = NSButton(title: "Chọn...", target: self, action: #selector(chooseDayVideo))
+        chooseDayBtn.bezelStyle = .rounded
+        chooseDayBtn.controlSize = .small
+        chooseDayBtn.frame = NSRect(x: 348, y: 48, width: 76, height: 24)
+        cardSchedule.addSubview(chooseDayBtn)
+
+        addRowDivider(to: cardSchedule, y: 40)
+
+        // Hàng Video Ban Đêm (🌙)
+        addRowIcon("moon.fill", to: cardSchedule, y: 13)
+        cardSchedule.addSubview(makeLabel("Đêm", frame: NSRect(x: 40, y: 12, width: 42, height: 20), bold: false, size: 13))
+
+        nightTimePicker = makeTimePicker(hour: nightStartHour, minute: nightStartMinute, frame: NSRect(x: 84, y: 10, width: 76, height: 24), action: #selector(dayNightTimeChanged))
+        cardSchedule.addSubview(nightTimePicker!)
+
+        let nightDisplay = nightVideoPath.isEmpty ? "Chưa chọn" : URL(fileURLWithPath: nightVideoPath).lastPathComponent
+        nightVideoLabel = makeLabel(nightDisplay, frame: NSRect(x: 166, y: 12, width: 176, height: 20), bold: false, size: 12, secondary: true)
+        nightVideoLabel?.lineBreakMode = .byTruncatingMiddle
+        nightVideoLabel?.alignment = .right
+        cardSchedule.addSubview(nightVideoLabel!)
+
+        let chooseNightBtn = NSButton(title: "Chọn...", target: self, action: #selector(chooseNightVideo))
+        chooseNightBtn.bezelStyle = .rounded
+        chooseNightBtn.controlSize = .small
+        chooseNightBtn.frame = NSRect(x: 348, y: 10, width: 76, height: 24)
+        cardSchedule.addSubview(chooseNightBtn)
+
+        // 2. CARD 2: Khung hình & Màu sắc (Height: 306, y: 324)
+        let card2 = makeCard(frame: NSRect(x: margin, y: 324, width: cardW, height: 306))
+        docView.addSubview(card2)
 
         addRowIcon("slider.horizontal.2.square", to: card2, y: 271)
         card2.addSubview(makeLabel("Áp dụng cho", frame: NSRect(x: 40, y: 270, width: 140, height: 20), bold: false, size: 13))
@@ -939,9 +1054,9 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         saturationValueLabel?.alignment = .right
         card2.addSubview(saturationValueLabel!)
 
-        // 3. CARD 3: Màn hình khóa & Screen Saver (Height: 128)
-        let card3 = makeCard(frame: NSRect(x: margin, y: 254, width: cardW, height: 128))
-        visualEffect.addSubview(card3)
+        // 3. CARD 3: Màn hình khóa & Screen Saver (Height: 128, y: 184)
+        let card3 = makeCard(frame: NSRect(x: margin, y: 184, width: cardW, height: 128))
+        docView.addSubview(card3)
 
         addRowIcon("lock.fill", to: card3, y: 92)
         card3.addSubview(makeLabel("Chạy trên Màn hình khóa (Lock screen)", frame: NSRect(x: 40, y: 91, width: 320, height: 20), bold: false, size: 13))
@@ -974,9 +1089,9 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         syncLockScreenSwitch?.action = #selector(toggleSyncLockScreenSwitch)
         card3.addSubview(syncLockScreenSwitch!)
 
-        // 4. CARD 4: Tiết kiệm năng lượng, Mức trần & Tự khởi động (Height: 154)
-        let card4 = makeCard(frame: NSRect(x: margin, y: 88, width: cardW, height: 154))
-        visualEffect.addSubview(card4)
+        // 4. CARD 4: Tiết kiệm năng lượng, Mức trần & Tự khởi động (Height: 154, y: 18)
+        let card4 = makeCard(frame: NSRect(x: margin, y: 18, width: cardW, height: 154))
+        docView.addSubview(card4)
 
         addRowIcon("macwindow", to: card4, y: 123)
         card4.addSubview(makeLabel("Tự dừng khi cửa sổ đạt trên 90% màn hình", frame: NSRect(x: 40, y: 122, width: 320, height: 20), bold: false, size: 13))
@@ -1061,6 +1176,9 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         quitBtn.frame = NSRect(x: margin + (btnW + 8) * 3, y: btnY, width: btnW, height: btnH)
         visualEffect.addSubview(quitBtn)
 
+        // Cuộn mặc định lên trên cùng (Card 1 & Card Ngày/Đêm)
+        docView.scroll(NSPoint(x: 0, y: docHeight))
+
         if let targetURL = activeVideoURL {
             updateResolutionSegments(for: targetURL)
         }
@@ -1134,6 +1252,11 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         scopeSegment = nil
         scopeHintLabel = nil
         syncLockScreenSwitch = nil
+        dayNightSwitch = nil
+        dayTimePicker = nil
+        nightTimePicker = nil
+        dayVideoLabel = nil
+        nightVideoLabel = nil
         ceilingSwitch = nil
         launchAtLoginSwitch = nil
         muteSwitch = nil
@@ -1646,6 +1769,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func resolveAndLoadVideo(originalURL: URL) {
+        currentLoadedVideoURL = originalURL
         swapVideoSeamless(url: originalURL)
     }
 
@@ -1875,6 +1999,10 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc func screenDidWake() {
         isDisplayAsleep = false
         handleInactiveStateTransition()
+        if dayNightEnabled {
+            applyDayNightVideoIfNeeded()
+            scheduleNextDayNightTransition()
+        }
     }
 
     @objc func screenDidLock() {
@@ -1885,6 +2013,204 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc func screenDidUnlock() {
         isScreenLocked = false
         handleInactiveStateTransition()
+        if dayNightEnabled {
+            applyDayNightVideoIfNeeded()
+            scheduleNextDayNightTransition()
+        }
+    }
+
+    @objc func systemClockOrDayChanged() {
+        guard dayNightEnabled else { return }
+        applyDayNightVideoIfNeeded()
+        scheduleNextDayNightTransition()
+    }
+
+    // MARK: - Bộ Lập Lịch Ngày & Đêm Không Đếm (Zero-Polling One-Shot Timer: 0% CPU, 0MB RAM thừa)
+    func isCurrentlyDaytime(now: Date = Date()) -> Bool {
+        let cal = Calendar.current
+        let comps = cal.dateComponents([.hour, .minute], from: now)
+        let nowMin = (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
+        let dayMin = dayStartHour * 60 + dayStartMinute
+        let nightMin = nightStartHour * 60 + nightStartMinute
+
+        if dayMin == nightMin { return true }
+        if dayMin < nightMin {
+            return nowMin >= dayMin && nowMin < nightMin
+        } else {
+            return nowMin >= dayMin || nowMin < nightMin
+        }
+    }
+
+    func resolvedScheduledVideoURL(now: Date = Date()) -> URL? {
+        let path = isCurrentlyDaytime(now: now) ? dayVideoPath : nightVideoPath
+        if !path.isEmpty && FileManager.default.fileExists(atPath: path) {
+            return URL(fileURLWithPath: path)
+        }
+        return nil
+    }
+
+    func nextDayNightTransitionDate(after now: Date = Date()) -> Date {
+        let cal = Calendar.current
+        func nextOccurrence(hour: Int, minute: Int) -> Date {
+            var comps = cal.dateComponents([.year, .month, .day], from: now)
+            comps.hour = hour
+            comps.minute = minute
+            comps.second = 0
+            let candidate = cal.date(from: comps) ?? now.addingTimeInterval(3600)
+            if candidate <= now {
+                return cal.date(byAdding: .day, value: 1, to: candidate) ?? candidate.addingTimeInterval(86400)
+            }
+            return candidate
+        }
+        let nextDay = nextOccurrence(hour: dayStartHour, minute: dayStartMinute)
+        let nextNight = nextOccurrence(hour: nightStartHour, minute: nightStartMinute)
+        return min(nextDay, nextNight)
+    }
+
+    func scheduleNextDayNightTransition() {
+        dayNightTimer?.invalidate()
+        dayNightTimer = nil
+        guard dayNightEnabled else { return }
+
+        let nextDate = nextDayNightTransitionDate(after: Date())
+        let delay = max(1.0, nextDate.timeIntervalSinceNow)
+
+        // Dùng duy nhất 1 One-Shot Timer (repeats: false) ngủ sâu tới đúng mốc chuyển giao (0% CPU, không đếm)
+        let timer = Timer(fire: nextDate, interval: 0, repeats: false) { [weak self] _ in
+            guard let self = self else { return }
+            self.applyDayNightVideoIfNeeded()
+            self.scheduleNextDayNightTransition()
+        }
+        timer.tolerance = min(1.0, delay * 0.01)
+        RunLoop.main.add(timer, forMode: .common)
+        dayNightTimer = timer
+    }
+
+    func applyDayNightVideoIfNeeded() {
+        guard dayNightEnabled else { return }
+        guard let targetURL = resolvedScheduledVideoURL() else { return }
+
+        if currentLoadedVideoURL?.path != targetURL.path {
+            fileLabel?.stringValue = targetURL.lastPathComponent
+            pausedByCeiling = false
+            overLimitStreak = 0
+            graceUntil = Date().addingTimeInterval(3.0)
+            updateResolutionSegments(for: targetURL, setDefaultToMax: false)
+            resolveAndLoadVideo(originalURL: targetURL)
+            if LockScreenManager.shared.lockScreenEnabled || LockScreenManager.shared.screenSaverEnabled {
+                LockScreenManager.shared.updateActiveVideo(url: targetURL)
+            }
+        }
+    }
+
+    func makeTimePicker(hour: Int, minute: Int, frame: NSRect, action: Selector) -> NSDatePicker {
+        let picker = NSDatePicker(frame: frame)
+        picker.datePickerStyle = .textFieldAndStepper
+        picker.datePickerElements = .hourMinute
+        picker.isBezeled = true
+        picker.drawsBackground = true
+        picker.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        picker.target = self
+        picker.action = action
+        var comps = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        comps.hour = hour
+        comps.minute = minute
+        comps.second = 0
+        if let d = Calendar.current.date(from: comps) {
+            picker.dateValue = d
+        }
+        return picker
+    }
+
+    @objc func toggleDayNightSwitch() {
+        guard let sw = dayNightSwitch else { return }
+        dayNightEnabled = (sw.state == .on)
+        UserDefaults.standard.set(dayNightEnabled, forKey: savedDayNightEnabledKey)
+
+        if dayNightEnabled {
+            applyDayNightVideoIfNeeded()
+            scheduleNextDayNightTransition()
+        } else {
+            dayNightTimer?.invalidate()
+            dayNightTimer = nil
+            // Khi tắt lịch Ngày/Đêm, quay về video mặc định đang chọn nếu khác
+            if let baseURL = activeVideoURL, currentLoadedVideoURL?.path != baseURL.path {
+                fileLabel?.stringValue = baseURL.lastPathComponent
+                resolveAndLoadVideo(originalURL: baseURL)
+                if LockScreenManager.shared.lockScreenEnabled || LockScreenManager.shared.screenSaverEnabled {
+                    LockScreenManager.shared.updateActiveVideo(url: baseURL)
+                }
+            }
+        }
+    }
+
+    @objc func dayNightTimeChanged() {
+        let cal = Calendar.current
+        if let dp = dayTimePicker {
+            let c = cal.dateComponents([.hour, .minute], from: dp.dateValue)
+            dayStartHour = c.hour ?? 5
+            dayStartMinute = c.minute ?? 0
+            UserDefaults.standard.set(dayStartHour, forKey: savedDayStartHourKey)
+            UserDefaults.standard.set(dayStartMinute, forKey: savedDayStartMinuteKey)
+        }
+        if let np = nightTimePicker {
+            let c = cal.dateComponents([.hour, .minute], from: np.dateValue)
+            nightStartHour = c.hour ?? 18
+            nightStartMinute = c.minute ?? 0
+            UserDefaults.standard.set(nightStartHour, forKey: savedNightStartHourKey)
+            UserDefaults.standard.set(nightStartMinute, forKey: savedNightStartMinuteKey)
+        }
+        if dayNightEnabled {
+            applyDayNightVideoIfNeeded()
+            scheduleNextDayNightTransition()
+        }
+    }
+
+    @objc func chooseDayVideo() {
+        pickScheduledVideo(isDay: true)
+    }
+
+    @objc func chooseNightVideo() {
+        pickScheduledVideo(isDay: false)
+    }
+
+    private func pickScheduledVideo(isDay: Bool) {
+        NSApp.activate(ignoringOtherApps: true)
+        let panel = NSOpenPanel()
+        panel.title = isDay ? "Chọn Video Ban Ngày (☀️)" : "Chọn Video Ban Đêm (🌙)"
+        panel.allowedContentTypes = [.movie, .mpeg4Movie, .quickTimeMovie]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+
+        if panel.runModal() == .OK, let url = panel.url {
+            let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
+            let durationSec = CMTimeGetSeconds(asset.duration)
+            if durationSec > 60.5 {
+                let alert = NSAlert()
+                alert.messageText = "Thời lượng video vượt quá 1 phút"
+                alert.informativeText = String(format: "Video bạn chọn dài %.1f giây. Vui lòng chọn video ngắn dưới 60 giây (1 phút) để đảm bảo hình nền lặp mượt mà và tiết kiệm tối đa RAM/CPU.", durationSec)
+                alert.alertStyle = .warning
+                alert.addButton(withTitle: "Đã hiểu")
+                alert.runModal()
+                return
+            }
+
+            if isDay {
+                dayVideoPath = url.path
+                UserDefaults.standard.set(dayVideoPath, forKey: savedDayVideoPathKey)
+                dayVideoLabel?.stringValue = url.lastPathComponent
+            } else {
+                nightVideoPath = url.path
+                UserDefaults.standard.set(nightVideoPath, forKey: savedNightVideoPathKey)
+                nightVideoLabel?.stringValue = url.lastPathComponent
+            }
+
+            if dayNightEnabled {
+                applyDayNightVideoIfNeeded()
+                scheduleNextDayNightTransition()
+            }
+        }
+        malloc_zone_pressure_relief(nil, 0)
     }
 
     @objc func screenSaverDidStart() {
