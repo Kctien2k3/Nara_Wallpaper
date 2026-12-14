@@ -4,6 +4,10 @@
 <dict>
 	<key>files</key>
 	<dict>
+		<key>Resources/AppIcon.icns</key>
+		<data>
+		lTQWKHJL3PdXANMRTPJ/EiI4Q9M=
+		</data>
 		<key>Resources/default_wallpaper.mp4</key>
 		<data>
 		ptU9DT3QvuGlFnO5i4AYZToJMMA=
@@ -30,6 +34,13 @@
 			<key>hash2</key>
 			<data>
 			ZobeEKKKL+EbNsu4bcusyCfPxOoRa02r8YReWu5inps=
+			</data>
+		</dict>
+		<key>Resources/AppIcon.icns</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			rjRDpdVv6o4a7w+V19ykytRyn1YiYlga/hoWICWXogE=
 			</data>
 		</dict>
 		<key>Resources/default_wallpaper.mp4</key>

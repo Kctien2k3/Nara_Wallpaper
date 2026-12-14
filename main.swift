@@ -132,6 +132,16 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var menuCeilingItem: NSMenuItem!
     var menuLaunchAtLoginItem: NSMenuItem!
     var menuStatusItem: NSMenuItem!
+    var menuCheckUpdateItem: NSMenuItem?
+
+    // Bộ tự động cập nhật (Zero-Polling: chỉ kiểm tra 1 lần khi mở app hoặc khi bấm nút)
+    let currentAppVersion = "2.0.0"
+    let updateManifestURL = "https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/version.json"
+    var availableUpdateVersion: String?
+    var availableUpdateDownloadURL: String?
+    var availableUpdateNotes: String?
+    var isDownloadingUpdate: Bool = false
+    var updateAvailableBtn: NSButton?
 
     let savedVideoKey = "SavedWallpaperVideoPath"
     let savedGravityKey = "SavedGravityMode"
@@ -359,6 +369,9 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         scheduleNextDayNightTransition()
 
         startCeilingMonitor()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { [weak self] in
+            self?.checkForUpdates(userInitiated: false)
+        }
         if !isBackgroundLaunch {
             showControlWindow()
         }
@@ -742,11 +755,11 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             } else {
                 button.title = "▪"
             }
-            button.toolTip = "KMO_LiveWallpaper"
+            button.toolTip = "KMO Live V2"
         }
 
         let menu = NSMenu()
-        menuStatusItem = NSMenuItem(title: "Đang hoạt động", action: nil, keyEquivalent: "")
+        menuStatusItem = NSMenuItem(title: "KMO Live V2 • Đang hoạt động", action: nil, keyEquivalent: "")
         menuStatusItem.isEnabled = false
         menu.addItem(menuStatusItem)
         menu.addItem(NSMenuItem.separator())
@@ -766,6 +779,8 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         menu.addItem(menuLaunchAtLoginItem)
 
         menu.addItem(NSMenuItem.separator())
+        menuCheckUpdateItem = NSMenuItem(title: "Kiểm tra cập nhật (v\(currentAppVersion))...", action: #selector(handleUpdateMenuAction), keyEquivalent: "u")
+        menu.addItem(menuCheckUpdateItem!)
         menu.addItem(NSMenuItem(title: "Tạm dừng / Phát tiếp", action: #selector(togglePlayPause), keyEquivalent: "p"))
         menu.addItem(NSMenuItem(title: "Thoát", action: #selector(quitApp), keyEquivalent: "q"))
         statusItem.menu = menu
@@ -826,7 +841,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        win.title = "KMO_LiveWallpaper"
+        win.title = "KMO Live V2"
         win.titlebarAppearsTransparent = true
         win.isMovableByWindowBackground = true
         win.center()
@@ -1148,8 +1163,21 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         visualEffect.addSubview(dot)
         statusDot = dot
 
-        statusLabel = makeLabel("Đang phát", frame: NSRect(x: margin + 16, y: 46, width: cardW - 16, height: 18), bold: false, size: 12, secondary: true)
+        statusLabel = makeLabel("Đang phát", frame: NSRect(x: margin + 16, y: 46, width: cardW - 156, height: 18), bold: false, size: 12, secondary: true)
         visualEffect.addSubview(statusLabel!)
+
+        let updBtn = NSButton(title: "✨ Cập nhật mới", target: self, action: #selector(handleUpdateButtonClicked))
+        updBtn.bezelStyle = .rounded
+        updBtn.controlSize = .small
+        updBtn.contentTintColor = .systemGreen
+        updBtn.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
+        updBtn.frame = NSRect(x: margin + cardW - 134, y: 44, width: 134, height: 22)
+        updBtn.isHidden = (availableUpdateVersion == nil)
+        if let ver = availableUpdateVersion {
+            updBtn.title = "✨ Cập nhật v\(ver)"
+        }
+        visualEffect.addSubview(updBtn)
+        updateAvailableBtn = updBtn
 
         let btnW: CGFloat = (cardW - 24) / 4.0 // 103
         let btnH: CGFloat = 28
@@ -1257,6 +1285,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         nightTimePicker = nil
         dayVideoLabel = nil
         nightVideoLabel = nil
+        updateAvailableBtn = nil
         ceilingSwitch = nil
         launchAtLoginSwitch = nil
         muteSwitch = nil
@@ -2386,7 +2415,137 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc func quitApp() {
+        dayNightTimer?.invalidate()
+        ceilingTimer?.invalidate()
         NSApplication.shared.terminate(nil)
+    }
+
+    // MARK: - Bộ Tự Động Cập Nhật Từ GitHub (Zero-Polling, 1-Click Installer)
+    @objc func handleUpdateMenuAction() {
+        if availableUpdateVersion != nil {
+            handleUpdateButtonClicked()
+        } else {
+            checkForUpdates(userInitiated: true)
+        }
+    }
+
+    @objc func handleUpdateButtonClicked() {
+        guard !isDownloadingUpdate,
+              let ver = availableUpdateVersion,
+              let dlStr = availableUpdateDownloadURL,
+              let dlURL = URL(string: dlStr) else {
+            checkForUpdates(userInitiated: true)
+            return
+        }
+
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "Đã có phiên bản mới KMO Live v\(ver)"
+        let notes = availableUpdateNotes?.isEmpty == false ? "\n\nCó gì mới:\n\(availableUpdateNotes!)" : ""
+        alert.informativeText = "Ứng dụng sẽ tự động tải gói cài đặt về máy và mở trình cài đặt tự động. Toàn bộ video nền và lịch Ngày/Đêm của bạn được giữ nguyên 100%.\(notes)"
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: "Tải & Cài đặt ngay")
+        alert.addButton(withTitle: "Để sau")
+
+        if alert.runModal() == .alertFirstButtonReturn {
+            downloadAndInstallUpdate(from: dlURL, version: ver)
+        }
+    }
+
+    func checkForUpdates(userInitiated: Bool) {
+        guard let url = URL(string: updateManifestURL) else { return }
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10.0)
+        req.setValue("KMO-Live-V2/\(currentAppVersion)", forHTTPHeaderField: "User-Agent")
+
+        URLSession.shared.dataTask(with: req) { [weak self] data, _, error in
+            guard let self = self else { return }
+            DispatchQueue.main.async {
+                guard error == nil, let data = data,
+                      let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let latestVer = json["version"] as? String else {
+                    if userInitiated {
+                        NSApp.activate(ignoringOtherApps: true)
+                        let alert = NSAlert()
+                        alert.messageText = "Không thể kiểm tra cập nhật"
+                        alert.informativeText = "Vui lòng kiểm tra lại kết nối mạng và thử lại."
+                        alert.alertStyle = .warning
+                        alert.addButton(withTitle: "Đóng")
+                        alert.runModal()
+                    }
+                    return
+                }
+
+                let macURL = (json["mac_pkg_url"] as? String)
+                    ?? "https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/KMO_LiveWallpaper-macOS-Installer.pkg"
+                let notes = json["notes"] as? String ?? ""
+
+                if latestVer.compare(self.currentAppVersion, options: .numeric) == .orderedDescending {
+                    self.availableUpdateVersion = latestVer
+                    self.availableUpdateDownloadURL = macURL
+                    self.availableUpdateNotes = notes
+
+                    self.updateAvailableBtn?.title = "✨ Cập nhật v\(latestVer)"
+                    self.updateAvailableBtn?.isHidden = false
+                    self.menuCheckUpdateItem?.title = "✨ Có bản cập nhật mới (v\(latestVer)) — Cài ngay!"
+
+                    if userInitiated {
+                        self.handleUpdateButtonClicked()
+                    }
+                } else {
+                    self.availableUpdateVersion = nil
+                    self.updateAvailableBtn?.isHidden = true
+                    self.menuCheckUpdateItem?.title = "Kiểm tra cập nhật (v\(self.currentAppVersion))..."
+
+                    if userInitiated {
+                        NSApp.activate(ignoringOtherApps: true)
+                        let alert = NSAlert()
+                        alert.messageText = "Bạn đang dùng phiên bản mới nhất"
+                        alert.informativeText = "KMO Live V2 (v\(self.currentAppVersion)) đã là bản mới nhất hiện tại."
+                        alert.alertStyle = .informational
+                        alert.addButton(withTitle: "Tuyệt vời")
+                        alert.runModal()
+                    }
+                }
+            }
+        }.resume()
+    }
+
+    private func downloadAndInstallUpdate(from url: URL, version: String) {
+        isDownloadingUpdate = true
+        updateAvailableBtn?.title = "⏳ Đang tải..."
+        updateAvailableBtn?.isEnabled = false
+        menuCheckUpdateItem?.title = "⏳ Đang tải bản cập nhật v\(version)..."
+
+        URLSession.shared.downloadTask(with: url) { [weak self] tempURL, _, error in
+            guard let self = self else { return }
+            DispatchQueue.main.async {
+                self.isDownloadingUpdate = false
+                self.updateAvailableBtn?.isEnabled = true
+
+                guard error == nil, let tempURL = tempURL else {
+                    self.updateAvailableBtn?.title = "✨ Cập nhật v\(version)"
+                    self.menuCheckUpdateItem?.title = "✨ Có bản cập nhật mới (v\(version)) — Cài ngay!"
+                    let alert = NSAlert()
+                    alert.messageText = "Tải bản cập nhật thất bại"
+                    alert.informativeText = "Vui lòng thử lại sau ít phút."
+                    alert.alertStyle = .warning
+                    alert.addButton(withTitle: "Đóng")
+                    alert.runModal()
+                    return
+                }
+
+                let destURL = URL(fileURLWithPath: NSTemporaryDirectory())
+                    .appendingPathComponent("KMO_Live_V2_Update_\(version).pkg")
+                try? FileManager.default.removeItem(at: destURL)
+                do {
+                    try FileManager.default.moveItem(at: tempURL, to: destURL)
+                    self.updateAvailableBtn?.title = "✅ Mở trình cài đặt..."
+                    NSWorkspace.shared.open(destURL)
+                } catch {
+                    self.updateAvailableBtn?.title = "✨ Cập nhật v\(version)"
+                }
+            }
+        }.resume()
     }
 }
 

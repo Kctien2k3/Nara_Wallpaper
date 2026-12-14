@@ -12,6 +12,11 @@ if [ -f "$SCRIPT_DIR/resources/default_wallpaper.mp4" ]; then
     cp -f "$SCRIPT_DIR/resources/default_wallpaper.mp4" "$APP_DIR/Contents/Resources/default_wallpaper.mp4"
 fi
 
+if [ -f "$SCRIPT_DIR/resources/AppIcon.icns" ]; then
+    echo "🎨 Đang nhúng biểu tượng ứng dụng KMO Live V2 (AppIcon.icns)..."
+    cp -f "$SCRIPT_DIR/resources/AppIcon.icns" "$APP_DIR/Contents/Resources/AppIcon.icns"
+fi
+
 cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -22,13 +27,17 @@ cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
     <key>CFBundleIdentifier</key>
     <string>com.kmo.KMO_LiveWallpaper</string>
     <key>CFBundleName</key>
-    <string>KMO_LiveWallpaper</string>
+    <string>KMO Live V2</string>
     <key>CFBundleDisplayName</key>
-    <string>KMO_LiveWallpaper</string>
+    <string>KMO Live V2</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.0</string>
+    <string>2.0.0</string>
+    <key>CFBundleVersion</key>
+    <string>200</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>
