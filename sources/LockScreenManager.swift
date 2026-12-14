@@ -33,8 +33,16 @@ final class LockScreenManager {
     var screenSaverEnabled: Bool = false
 
     private init() {
-        lockScreenEnabled = UserDefaults.standard.bool(forKey: savedLockScreenKey)
-        screenSaverEnabled = UserDefaults.standard.bool(forKey: savedScreenSaverKey)
+        if UserDefaults.standard.object(forKey: savedLockScreenKey) != nil {
+            lockScreenEnabled = UserDefaults.standard.bool(forKey: savedLockScreenKey)
+        } else {
+            lockScreenEnabled = true
+        }
+        if UserDefaults.standard.object(forKey: savedScreenSaverKey) != nil {
+            screenSaverEnabled = UserDefaults.standard.bool(forKey: savedScreenSaverKey)
+        } else {
+            screenSaverEnabled = true
+        }
     }
 
     func ensureBackupsExist() {

@@ -72,9 +72,9 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var lockScreenSwitch: NSSwitch?
     var screenSaverSwitch: NSSwitch?
 
-    // Bộ lọc màu sắc (Tùy chỉnh tương phản & bão hòa, tự động tối ưu zero-copy scanout khi ở 100%)
-    var contrastValue: Float = 1.00   // 0.80 - 1.30, mặc định 1.00 (100% nguyên bản, zero GPU shader overhead)
-    var saturationValue: Float = 1.00 // 0.50 - 1.50, mặc định 1.00 (100% nguyên bản)
+    // Bộ lọc màu sắc (Mặc định chuẩn Nara Wall: Tương phản 101%, Độ rực rỡ 125%)
+    var contrastValue: Float = 1.01   // 0.80 - 1.30, mặc định 1.01 (101%)
+    var saturationValue: Float = 1.25 // 0.50 - 1.50, mặc định 1.25 (125%)
     var contrastSlider: NSSlider?
     var contrastValueLabel: NSTextField?
     var saturationSlider: NSSlider?
@@ -82,21 +82,21 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // Quản lý hiển thị riêng biệt & Đồng bộ Màn hình khóa / Trình bảo vệ màn hình
     var syncLockScreenSettings: Bool = true // Mặc định: Tự động đồng bộ với màn hình chính
-    var lockGravityMode: Int = 0
+    var lockGravityMode: Int = 1
     var lockZoomScale: CGFloat = 1.0
     var lockOffsetX: CGFloat = 0.0
-    var lockOffsetY: CGFloat = 0.0
-    var lockContrastValue: Float = 1.00
-    var lockSaturationValue: Float = 1.00
+    var lockOffsetY: CGFloat = 83.0
+    var lockContrastValue: Float = 1.01
+    var lockSaturationValue: Float = 1.25
     var currentScopeIndex: Int = 0 // 0: Màn hình chính, 1: Màn hình khóa & Chờ
 
     var scopeSegment: NSSegmentedControl?
     var scopeHintLabel: NSTextField?
     var syncLockScreenSwitch: NSSwitch?
 
-    // Lịch Ngày & Đêm (Zero-Polling One-Shot Timer: không đếm mỗi giây, 0% CPU, 0MB RAM thừa)
-    var dayNightEnabled: Bool = false
-    var dayStartHour: Int = 5
+    // Lịch Ngày & Đêm (Zero-Polling One-Shot Timer: mặc định BẬT 06:00 & 18:00, 0% CPU)
+    var dayNightEnabled: Bool = true
+    var dayStartHour: Int = 6
     var dayStartMinute: Int = 0
     var nightStartHour: Int = 18
     var nightStartMinute: Int = 0
@@ -135,7 +135,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var menuCheckUpdateItem: NSMenuItem?
 
     // Bộ tự động cập nhật (Zero-Polling: chỉ kiểm tra 1 lần khi mở app hoặc khi bấm nút)
-    let currentAppVersion = "2.0.0"
+    let currentAppVersion = "2.0.1"
     let updateManifestURL = "https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/version.json"
     var availableUpdateVersion: String?
     var availableUpdateDownloadURL: String?
@@ -164,19 +164,38 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return url
     }
 
-    var defaultBundledVideoURL: URL? {
-        if let url = Bundle.main.url(forResource: "default_wallpaper", withExtension: "mp4") {
+    var defaultBundledLightVideoURL: URL? {
+        if let url = Bundle.main.url(forResource: "default_light", withExtension: "mp4") {
             return url
         }
-        let direct = Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/default_wallpaper.mp4")
+        let direct = Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/default_light.mp4")
         if FileManager.default.fileExists(atPath: direct.path) {
             return direct
         }
-        let devURL = Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("resources/default_wallpaper.mp4")
+        let devURL = Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("resources/default_light.mp4")
         if FileManager.default.fileExists(atPath: devURL.path) {
             return devURL
         }
         return nil
+    }
+
+    var defaultBundledDarkVideoURL: URL? {
+        if let url = Bundle.main.url(forResource: "default_dark", withExtension: "mp4") {
+            return url
+        }
+        let direct = Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/default_dark.mp4")
+        if FileManager.default.fileExists(atPath: direct.path) {
+            return direct
+        }
+        let devURL = Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("resources/default_dark.mp4")
+        if FileManager.default.fileExists(atPath: devURL.path) {
+            return devURL
+        }
+        return nil
+    }
+
+    var defaultBundledVideoURL: URL? {
+        return defaultBundledLightVideoURL ?? defaultBundledDarkVideoURL
     }
 
     var activeVideoURL: URL? {
@@ -226,22 +245,36 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         if UserDefaults.standard.object(forKey: savedGravityKey) != nil {
             gravityMode = max(0, min(2, UserDefaults.standard.integer(forKey: savedGravityKey)))
+        } else {
+            gravityMode = 1 // Mặc định Nara Wall: Vừa khít
+        }
+        if UserDefaults.standard.object(forKey: savedZoomKey) != nil {
             zoomScale = CGFloat(UserDefaults.standard.double(forKey: savedZoomKey))
             if zoomScale < 0.2 { zoomScale = 1.0 }
+        } else {
+            zoomScale = 1.0
+        }
+        if UserDefaults.standard.object(forKey: savedOffsetXKey) != nil {
             offsetX = CGFloat(UserDefaults.standard.double(forKey: savedOffsetXKey))
+        } else {
+            offsetX = 0.0
+        }
+        if UserDefaults.standard.object(forKey: savedOffsetYKey) != nil {
             offsetY = CGFloat(UserDefaults.standard.double(forKey: savedOffsetYKey))
+        } else {
+            offsetY = 83.0 // Mặc định Nara Wall: Dịch dọc 83
         }
         if UserDefaults.standard.object(forKey: savedContrastKey) != nil {
             let val = Float(UserDefaults.standard.double(forKey: savedContrastKey))
             contrastValue = max(0.80, min(1.30, val))
         } else {
-            contrastValue = 1.00
+            contrastValue = 1.01 // Mặc định Nara Wall: Tương phản 101%
         }
         if UserDefaults.standard.object(forKey: savedSaturationKey) != nil {
             let val = Float(UserDefaults.standard.double(forKey: savedSaturationKey))
             saturationValue = max(0.50, min(1.50, val))
         } else {
-            saturationValue = 1.00
+            saturationValue = 1.25 // Mặc định Nara Wall: Độ rực rỡ 125%
         }
         if UserDefaults.standard.object(forKey: savedResKey) != nil {
             resolutionMode = max(0, min(2, UserDefaults.standard.integer(forKey: savedResKey)))
@@ -302,22 +335,44 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             lockSaturationValue = saturationValue
         }
 
-        // Nạp cấu hình Lịch Ngày & Đêm (mặc định: 05:00 sáng & 18:00 tối)
-        dayNightEnabled = UserDefaults.standard.bool(forKey: savedDayNightEnabledKey)
+        // Nạp cấu hình Lịch Ngày & Đêm (mặc định Nara Wall: BẬT, 06:00 sáng Light & 18:00 tối Dark)
+        if UserDefaults.standard.object(forKey: savedDayNightEnabledKey) != nil {
+            dayNightEnabled = UserDefaults.standard.bool(forKey: savedDayNightEnabledKey)
+        } else {
+            dayNightEnabled = true
+        }
         if UserDefaults.standard.object(forKey: savedDayStartHourKey) != nil {
             dayStartHour = max(0, min(23, UserDefaults.standard.integer(forKey: savedDayStartHourKey)))
+        } else {
+            dayStartHour = 6
         }
         if UserDefaults.standard.object(forKey: savedDayStartMinuteKey) != nil {
             dayStartMinute = max(0, min(59, UserDefaults.standard.integer(forKey: savedDayStartMinuteKey)))
+        } else {
+            dayStartMinute = 0
         }
         if UserDefaults.standard.object(forKey: savedNightStartHourKey) != nil {
             nightStartHour = max(0, min(23, UserDefaults.standard.integer(forKey: savedNightStartHourKey)))
+        } else {
+            nightStartHour = 18
         }
         if UserDefaults.standard.object(forKey: savedNightStartMinuteKey) != nil {
             nightStartMinute = max(0, min(59, UserDefaults.standard.integer(forKey: savedNightStartMinuteKey)))
+        } else {
+            nightStartMinute = 0
         }
-        dayVideoPath = UserDefaults.standard.string(forKey: savedDayVideoPathKey) ?? ""
-        nightVideoPath = UserDefaults.standard.string(forKey: savedNightVideoPathKey) ?? ""
+        let savedDay = UserDefaults.standard.string(forKey: savedDayVideoPathKey) ?? ""
+        if !savedDay.isEmpty && FileManager.default.fileExists(atPath: savedDay) {
+            dayVideoPath = savedDay
+        } else if let bundledLight = defaultBundledLightVideoURL {
+            dayVideoPath = bundledLight.path
+        }
+        let savedNight = UserDefaults.standard.string(forKey: savedNightVideoPathKey) ?? ""
+        if !savedNight.isEmpty && FileManager.default.fileExists(atPath: savedNight) {
+            nightVideoPath = savedNight
+        } else if let bundledDark = defaultBundledDarkVideoURL {
+            nightVideoPath = bundledDark.path
+        }
 
         let launchAgentsDir = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/LaunchAgents")
@@ -755,11 +810,11 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             } else {
                 button.title = "▪"
             }
-            button.toolTip = "KMO Live V2"
+            button.toolTip = "Nara Wall"
         }
 
         let menu = NSMenu()
-        menuStatusItem = NSMenuItem(title: "KMO Live V2 • Đang hoạt động", action: nil, keyEquivalent: "")
+        menuStatusItem = NSMenuItem(title: "Nara Wall • Đang hoạt động", action: nil, keyEquivalent: "")
         menuStatusItem.isEnabled = false
         menu.addItem(menuStatusItem)
         menu.addItem(NSMenuItem.separator())
@@ -841,7 +896,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        win.title = "KMO Live V2"
+        win.title = "Nara Wall"
         win.titlebarAppearsTransparent = true
         win.isMovableByWindowBackground = true
         win.center()
@@ -856,7 +911,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         let margin: CGFloat = 20
         let cardW: CGFloat = rect.width - margin * 2 // 436
-        let footerH: CGFloat = 78
+        let footerH: CGFloat = 96
         let titlebarInset: CGFloat = 30
 
         // Khu vực cuộn mượt cho 5 Card (giữ Footer cố định ở đáy)
@@ -1150,20 +1205,20 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         muteSwitch?.action = #selector(toggleMute)
         card4.addSubview(muteSwitch!)
 
-        // 4. Footer Bar (2 Hàng rõ ràng chuẩn macOS - Hình 3)
-        let footerDiv = NSView(frame: NSRect(x: margin, y: 76, width: cardW, height: 0.5))
+        // 4. Footer Bar (2 Hàng rõ ràng chuẩn macOS + Chữ ký đáy Nara Records Eco - Tom Kei)
+        let footerDiv = NSView(frame: NSRect(x: margin, y: 94, width: cardW, height: 0.5))
         footerDiv.wantsLayer = true
         footerDiv.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.08).cgColor
         visualEffect.addSubview(footerDiv)
 
-        let dot = NSView(frame: NSRect(x: margin + 2, y: 51, width: 8, height: 8))
+        let dot = NSView(frame: NSRect(x: margin + 2, y: 69, width: 8, height: 8))
         dot.wantsLayer = true
         dot.layer?.cornerRadius = 4
         dot.layer?.backgroundColor = NSColor.systemGreen.cgColor
         visualEffect.addSubview(dot)
         statusDot = dot
 
-        statusLabel = makeLabel("Đang phát", frame: NSRect(x: margin + 16, y: 46, width: cardW - 156, height: 18), bold: false, size: 12, secondary: true)
+        statusLabel = makeLabel("Đang phát", frame: NSRect(x: margin + 16, y: 64, width: cardW - 156, height: 18), bold: false, size: 12, secondary: true)
         visualEffect.addSubview(statusLabel!)
 
         let updBtn = NSButton(title: "✨ Cập nhật mới", target: self, action: #selector(handleUpdateButtonClicked))
@@ -1171,7 +1226,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         updBtn.controlSize = .small
         updBtn.contentTintColor = .systemGreen
         updBtn.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
-        updBtn.frame = NSRect(x: margin + cardW - 134, y: 44, width: 134, height: 22)
+        updBtn.frame = NSRect(x: margin + cardW - 134, y: 62, width: 134, height: 22)
         updBtn.isHidden = (availableUpdateVersion == nil)
         if let ver = availableUpdateVersion {
             updBtn.title = "✨ Cập nhật v\(ver)"
@@ -1181,7 +1236,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         let btnW: CGFloat = (cardW - 24) / 4.0 // 103
         let btnH: CGFloat = 28
-        let btnY: CGFloat = 12
+        let btnY: CGFloat = 28
 
         playPauseBtn = NSButton(title: userPaused ? "Phát tiếp" : "Tạm dừng", target: self, action: #selector(togglePlayPause))
         playPauseBtn?.bezelStyle = .rounded
@@ -1203,6 +1258,12 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         quitBtn.bezelStyle = .rounded
         quitBtn.frame = NSRect(x: margin + (btnW + 8) * 3, y: btnY, width: btnW, height: btnH)
         visualEffect.addSubview(quitBtn)
+
+        // Dòng chữ ký đáy chân giao diện: Nara Records Eco - Tom Kei
+        let brandFooter = makeLabel("Nara Records Eco - Tom Kei", frame: NSRect(x: margin, y: 6, width: cardW, height: 15), bold: false, size: 10.5, secondary: true)
+        brandFooter.alignment = .center
+        brandFooter.textColor = NSColor.secondaryLabelColor.withAlphaComponent(0.75)
+        visualEffect.addSubview(brandFooter)
 
         // Cuộn mặc định lên trên cùng (Card 1 & Card Ngày/Đêm)
         docView.scroll(NSPoint(x: 0, y: docHeight))
@@ -2440,7 +2501,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "Đã có phiên bản mới KMO Live v\(ver)"
+        alert.messageText = "Đã có phiên bản mới Nara Wall v\(ver)"
         let notes = availableUpdateNotes?.isEmpty == false ? "\n\nCó gì mới:\n\(availableUpdateNotes!)" : ""
         alert.informativeText = "Ứng dụng sẽ tự động tải gói cài đặt về máy và mở trình cài đặt tự động. Toàn bộ video nền và lịch Ngày/Đêm của bạn được giữ nguyên 100%.\(notes)"
         alert.alertStyle = .informational
@@ -2500,7 +2561,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                         NSApp.activate(ignoringOtherApps: true)
                         let alert = NSAlert()
                         alert.messageText = "Bạn đang dùng phiên bản mới nhất"
-                        alert.informativeText = "KMO Live V2 (v\(self.currentAppVersion)) đã là bản mới nhất hiện tại."
+                        alert.informativeText = "Nara Wall (v\(self.currentAppVersion)) đã là bản mới nhất hiện tại."
                         alert.alertStyle = .informational
                         alert.addButton(withTitle: "Tuyệt vời")
                         alert.runModal()

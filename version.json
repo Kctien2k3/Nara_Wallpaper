@@ -1,8 +1,8 @@
 {
-  "version": "2.0.0",
-  "name": "KMO Live V2",
+  "version": "2.0.1",
+  "name": "Nara Wall",
   "mac_pkg_url": "https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/KMO_LiveWallpaper-macOS-Installer.pkg",
   "mac_dmg_url": "https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/KMO_LiveWallpaper.dmg",
   "win_zip_url": "https://github.com/Kctien2k3/KMO_LiveWallpaper/releases/latest",
-  "notes": "- Biểu tượng mới KMO Live V2\n- Tính năng tự động đổi video Ngày & Đêm (Zero-Polling, 0% CPU)\n- Bộ tự động kiểm tra & cài đặt bản cập nhật 1-Click ngay trong ứng dụng"
+  "notes": "- Đổi thương hiệu chính thức sang Nara Wall (Nara Records Eco - Tom Kei)\n- Nhúng sẵn bộ đôi video 4K mặc định Ngày (Light) & Đêm (Dark) khi mới cài\n- Tự động lưu cấu hình chuẩn tối ưu: 4K 60FPS, Vừa khít, Dịch dọc 83, Tương phản 101%, Rực rỡ 125%, Lịch 06:00 - 18:00"
 }

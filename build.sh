@@ -7,13 +7,18 @@ APP_DIR="$SCRIPT_DIR/KMO_LiveWallpaper.app"
 echo "🚀 Đang biên dịch KMO_LiveWallpaper (Universal Binary: Apple Silicon M1/M2/M3/M4 + Intel)..."
 mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
 
-if [ -f "$SCRIPT_DIR/resources/default_wallpaper.mp4" ]; then
-    echo "📦 Đang nhúng video 4K mặc định vào ứng dụng..."
-    cp -f "$SCRIPT_DIR/resources/default_wallpaper.mp4" "$APP_DIR/Contents/Resources/default_wallpaper.mp4"
+if [ -f "$SCRIPT_DIR/resources/default_light.mp4" ]; then
+    echo "📦 Đang nhúng video 4K Ngày mặc định (Plannet of Lana - Light)..."
+    cp -f "$SCRIPT_DIR/resources/default_light.mp4" "$APP_DIR/Contents/Resources/default_light.mp4"
+fi
+
+if [ -f "$SCRIPT_DIR/resources/default_dark.mp4" ]; then
+    echo "📦 Đang nhúng video 4K Đêm mặc định (Plannet of Lana - Dark)..."
+    cp -f "$SCRIPT_DIR/resources/default_dark.mp4" "$APP_DIR/Contents/Resources/default_dark.mp4"
 fi
 
 if [ -f "$SCRIPT_DIR/resources/AppIcon.icns" ]; then
-    echo "🎨 Đang nhúng biểu tượng ứng dụng KMO Live V2 (AppIcon.icns)..."
+    echo "🎨 Đang nhúng biểu tượng ứng dụng Nara Wall (AppIcon.icns)..."
     cp -f "$SCRIPT_DIR/resources/AppIcon.icns" "$APP_DIR/Contents/Resources/AppIcon.icns"
 fi
 
@@ -27,17 +32,17 @@ cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
     <key>CFBundleIdentifier</key>
     <string>com.kmo.KMO_LiveWallpaper</string>
     <key>CFBundleName</key>
-    <string>KMO Live V2</string>
+    <string>Nara Wall</string>
     <key>CFBundleDisplayName</key>
-    <string>KMO Live V2</string>
+    <string>Nara Wall</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.0.0</string>
+    <string>2.0.1</string>
     <key>CFBundleVersion</key>
-    <string>200</string>
+    <string>201</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

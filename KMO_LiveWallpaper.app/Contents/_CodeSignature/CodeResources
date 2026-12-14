@@ -8,7 +8,11 @@
 		<data>
 		lTQWKHJL3PdXANMRTPJ/EiI4Q9M=
 		</data>
-		<key>Resources/default_wallpaper.mp4</key>
+		<key>Resources/default_dark.mp4</key>
+		<data>
+		b7HJJgz3k/lOQrTwBVtonk+J1MU=
+		</data>
+		<key>Resources/default_light.mp4</key>
 		<data>
 		ptU9DT3QvuGlFnO5i4AYZToJMMA=
 		</data>
@@ -43,7 +47,14 @@
 			rjRDpdVv6o4a7w+V19ykytRyn1YiYlga/hoWICWXogE=
 			</data>
 		</dict>
-		<key>Resources/default_wallpaper.mp4</key>
+		<key>Resources/default_dark.mp4</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			CZ5YNt8TPEAuY/gu7py4UlNfehb3Cs2JLsPAgbXK0Mk=
+			</data>
+		</dict>
+		<key>Resources/default_light.mp4</key>
 		<dict>
 			<key>hash2</key>
 			<data>
