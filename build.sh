@@ -32,17 +32,17 @@ cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
     <key>CFBundleIdentifier</key>
     <string>com.kmo.KMO_LiveWallpaper</string>
     <key>CFBundleName</key>
-    <string>Nara Wall</string>
+    <string>Nara Wallpaper</string>
     <key>CFBundleDisplayName</key>
-    <string>Nara Wall</string>
+    <string>Nara Wallpaper</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.0.1</string>
+    <string>2.0.2</string>
     <key>CFBundleVersion</key>
-    <string>201</string>
+    <string>202</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

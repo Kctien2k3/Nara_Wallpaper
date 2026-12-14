@@ -1,6 +1,6 @@
-# 🟢 Nara Wall (Nara Records Eco - Tom Kei)
+# 🟢 Nara Wallpaper (Nara Records Eco — by Tom Kei)
 
-Ứng dụng **`Nara Wall`** siêu nhẹ, tối ưu phần cứng độc quyền dành cho cả **macOS** (100% Native Swift `AVFoundation` + `VideoToolbox`) và **Windows 10/11** (100% Native C# WPF `Media Foundation` + `WorkerW`).
+Ứng dụng **`Nara Wallpaper`** — phiên bản **V2 (14.12.26)** siêu nhẹ, tối ưu phần cứng độc quyền dành cho cả **macOS** (100% Native Swift `AVFoundation` + `VideoToolbox`) và **Windows 10/11** (100% Native C# WPF `Media Foundation` + `WorkerW`).
 
 ## ⬇️ Tải Về & Cài Đặt 1-Click (Không cần gõ lệnh hay cài công cụ)
 

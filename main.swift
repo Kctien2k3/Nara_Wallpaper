@@ -135,7 +135,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var menuCheckUpdateItem: NSMenuItem?
 
     // Bộ tự động cập nhật (Zero-Polling: chỉ kiểm tra 1 lần khi mở app hoặc khi bấm nút)
-    let currentAppVersion = "2.0.1"
+    let currentAppVersion = "2.0.2"
     let updateManifestURL = "https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/version.json"
     var availableUpdateVersion: String?
     var availableUpdateDownloadURL: String?
@@ -810,11 +810,11 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             } else {
                 button.title = "▪"
             }
-            button.toolTip = "Nara Wall"
+            button.toolTip = "Nara Wallpaper"
         }
 
         let menu = NSMenu()
-        menuStatusItem = NSMenuItem(title: "Nara Wall • Đang hoạt động", action: nil, keyEquivalent: "")
+        menuStatusItem = NSMenuItem(title: "Nara Wallpaper • Đang hoạt động", action: nil, keyEquivalent: "")
         menuStatusItem.isEnabled = false
         menu.addItem(menuStatusItem)
         menu.addItem(NSMenuItem.separator())
@@ -896,7 +896,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        win.title = "Nara Wall"
+        win.title = "Nara Wallpaper"
         win.titlebarAppearsTransparent = true
         win.isMovableByWindowBackground = true
         win.center()
@@ -1259,11 +1259,16 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         quitBtn.frame = NSRect(x: margin + (btnW + 8) * 3, y: btnY, width: btnW, height: btnH)
         visualEffect.addSubview(quitBtn)
 
-        // Dòng chữ ký đáy chân giao diện: Nara Records Eco - Tom Kei
-        let brandFooter = makeLabel("Nara Records Eco - Tom Kei", frame: NSRect(x: margin, y: 6, width: cardW, height: 15), bold: false, size: 10.5, secondary: true)
-        brandFooter.alignment = .center
+        // Dòng chữ ký đáy chân giao diện: Nara Records Eco — by Tom Kei + Góc phải ghi version V2 (14.12.26)
+        let brandFooter = makeLabel("Nara Records Eco — by Tom Kei", frame: NSRect(x: margin, y: 6, width: cardW - 110, height: 15), bold: false, size: 10.5, secondary: true)
+        brandFooter.alignment = .left
         brandFooter.textColor = NSColor.secondaryLabelColor.withAlphaComponent(0.75)
         visualEffect.addSubview(brandFooter)
+
+        let versionFooter = makeLabel("V2 (14.12.26)", frame: NSRect(x: margin + cardW - 110, y: 6, width: 110, height: 15), bold: false, size: 10.5, secondary: true)
+        versionFooter.alignment = .right
+        versionFooter.textColor = NSColor.secondaryLabelColor.withAlphaComponent(0.65)
+        visualEffect.addSubview(versionFooter)
 
         // Cuộn mặc định lên trên cùng (Card 1 & Card Ngày/Đêm)
         docView.scroll(NSPoint(x: 0, y: docHeight))
@@ -2501,7 +2506,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "Đã có phiên bản mới Nara Wall v\(ver)"
+        alert.messageText = "Đã có phiên bản mới Nara Wallpaper v\(ver)"
         let notes = availableUpdateNotes?.isEmpty == false ? "\n\nCó gì mới:\n\(availableUpdateNotes!)" : ""
         alert.informativeText = "Ứng dụng sẽ tự động tải gói cài đặt về máy và mở trình cài đặt tự động. Toàn bộ video nền và lịch Ngày/Đêm của bạn được giữ nguyên 100%.\(notes)"
         alert.alertStyle = .informational
@@ -2561,7 +2566,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                         NSApp.activate(ignoringOtherApps: true)
                         let alert = NSAlert()
                         alert.messageText = "Bạn đang dùng phiên bản mới nhất"
-                        alert.informativeText = "Nara Wall (v\(self.currentAppVersion)) đã là bản mới nhất hiện tại."
+                        alert.informativeText = "Nara Wallpaper (v\(self.currentAppVersion)) đã là bản mới nhất hiện tại."
                         alert.alertStyle = .informational
                         alert.addButton(withTitle: "Tuyệt vời")
                         alert.runModal()
