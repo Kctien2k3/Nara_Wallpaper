@@ -135,7 +135,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var menuCheckUpdateItem: NSMenuItem?
 
     // Bộ tự động cập nhật (Zero-Polling: chỉ kiểm tra khi mở app / mở cài đặt, 0% CPU chạy nền)
-    let currentAppVersion = "2.0.3"
+    let currentAppVersion = "2.0.4"
     let updateManifestURL = "https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/version.json"
     var lastUpdateCheckAt: Date = .distantPast
     var availableUpdateVersion: String?
@@ -913,7 +913,26 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let margin: CGFloat = 20
         let cardW: CGFloat = rect.width - margin * 2 // 436
         let footerH: CGFloat = 96
-        let titlebarInset: CGFloat = 30
+        let titlebarInset: CGFloat = 34
+
+        // Nút "Cập nhật mới" màu xanh biển nổi bật ở góc phải Header (chỉ hiện khi có bản mới)
+        let updBtn = NSButton(title: "Cập nhật mới", target: self, action: #selector(handleUpdateButtonClicked))
+        updBtn.isBordered = false
+        updBtn.wantsLayer = true
+        updBtn.layer?.backgroundColor = NSColor.systemBlue.cgColor
+        updBtn.layer?.cornerRadius = 11
+        let updAttr = NSAttributedString(
+            string: "Cập nhật mới",
+            attributes: [
+                .foregroundColor: NSColor.white,
+                .font: NSFont.systemFont(ofSize: 11.5, weight: .semibold)
+            ]
+        )
+        updBtn.attributedTitle = updAttr
+        updBtn.frame = NSRect(x: rect.width - margin - 104, y: rect.height - 27, width: 104, height: 22)
+        updBtn.isHidden = (availableUpdateVersion == nil)
+        visualEffect.addSubview(updBtn)
+        updateAvailableBtn = updBtn
 
         // Khu vực cuộn mượt cho 5 Card (giữ Footer cố định ở đáy)
         let scrollFrame = NSRect(x: 0, y: footerH, width: rect.width, height: rect.height - footerH - titlebarInset)
@@ -1219,21 +1238,8 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         visualEffect.addSubview(dot)
         statusDot = dot
 
-        statusLabel = makeLabel("Đang phát", frame: NSRect(x: margin + 16, y: 64, width: cardW - 156, height: 18), bold: false, size: 12, secondary: true)
+        statusLabel = makeLabel("Đang phát", frame: NSRect(x: margin + 16, y: 64, width: cardW - 16, height: 18), bold: false, size: 12, secondary: true)
         visualEffect.addSubview(statusLabel!)
-
-        let updBtn = NSButton(title: "✨ Cập nhật mới", target: self, action: #selector(handleUpdateButtonClicked))
-        updBtn.bezelStyle = .rounded
-        updBtn.controlSize = .small
-        updBtn.contentTintColor = .systemGreen
-        updBtn.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
-        updBtn.frame = NSRect(x: margin + cardW - 134, y: 62, width: 134, height: 22)
-        updBtn.isHidden = (availableUpdateVersion == nil)
-        if let ver = availableUpdateVersion {
-            updBtn.title = "✨ Cập nhật v\(ver)"
-        }
-        visualEffect.addSubview(updBtn)
-        updateAvailableBtn = updBtn
 
         let btnW: CGFloat = (cardW - 24) / 4.0 // 103
         let btnH: CGFloat = 28
@@ -2555,7 +2561,6 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     self.availableUpdateDownloadURL = macURL
                     self.availableUpdateNotes = notes
 
-                    self.updateAvailableBtn?.title = "✨ Cập nhật v\(latestVer)"
                     self.updateAvailableBtn?.isHidden = false
                     self.menuCheckUpdateItem?.title = "✨ Có bản cập nhật mới (v\(latestVer)) — Cài ngay!"
 
