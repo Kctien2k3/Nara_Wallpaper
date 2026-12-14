@@ -90,7 +90,8 @@ codesign --force --sign - --entitlements "$SCRIPT_DIR/extensions/KMOWallpaperExt
 codesign --force --sign - "$APP_DIR"
 
 echo "📦 1/3: Đang đóng gói file ZIP Universal..."
-ditto -c -k --sequesterRsrc --keepParent "$APP_DIR" "$SCRIPT_DIR/KMO_LiveWallpaper-macOS-Universal.zip"
+rm -f "$SCRIPT_DIR/KMO_LiveWallpaper-macOS-Universal.zip" "$SCRIPT_DIR/Nara_Wallpaper-macOS-Universal.zip"
+ditto -c -k --sequesterRsrc --keepParent "$APP_DIR" "$SCRIPT_DIR/Nara_Wallpaper-macOS-Universal.zip"
 
 echo "💿 2/3: Đang đóng gói file DMG (macOS Disk Image kéo thả)..."
 DMG_STAGING="/tmp/kmo_dmg_stage"
@@ -98,8 +99,8 @@ rm -rf "$DMG_STAGING"
 mkdir -p "$DMG_STAGING"
 cp -R "$APP_DIR" "$DMG_STAGING/"
 ln -s /Applications "$DMG_STAGING/Applications"
-rm -f "$SCRIPT_DIR/KMO_LiveWallpaper.dmg"
-hdiutil create -volname "Nara Wallpaper" -srcfolder "$DMG_STAGING" -ov -format UDZO "$SCRIPT_DIR/KMO_LiveWallpaper.dmg" >/dev/null
+rm -f "$SCRIPT_DIR/KMO_LiveWallpaper.dmg" "$SCRIPT_DIR/Nara_Wallpaper.dmg"
+hdiutil create -volname "Nara Wallpaper" -srcfolder "$DMG_STAGING" -ov -format UDZO "$SCRIPT_DIR/Nara_Wallpaper.dmg" >/dev/null
 rm -rf "$DMG_STAGING"
 
 echo "⚙️ 3/3: Đang đóng gói file PKG Cài đặt tự động 1-Click (Apple Installer Package)..."
@@ -124,7 +125,7 @@ exit 0
 EOF
 chmod +x "$SCRIPTS_DIR/postinstall"
 
-rm -f "/tmp/KMO_Component.pkg" "$SCRIPT_DIR/KMO_LiveWallpaper-macOS-Installer.pkg"
+rm -f "/tmp/KMO_Component.pkg" "$SCRIPT_DIR/KMO_LiveWallpaper-macOS-Installer.pkg" "$SCRIPT_DIR/Nara_Wallpaper-macOS-Installer.pkg"
 pkgbuild --component "$APP_DIR" \
          --install-location "/Applications" \
          --scripts "$SCRIPTS_DIR" \
@@ -132,11 +133,11 @@ pkgbuild --component "$APP_DIR" \
          --version "2.0.4" \
          "/tmp/KMO_Component.pkg" >/dev/null 2>&1 || true
 
-productbuild --package "/tmp/KMO_Component.pkg" "$SCRIPT_DIR/KMO_LiveWallpaper-macOS-Installer.pkg" >/dev/null
+productbuild --package "/tmp/KMO_Component.pkg" "$SCRIPT_DIR/Nara_Wallpaper-macOS-Installer.pkg" >/dev/null
 rm -f "/tmp/KMO_Component.pkg"
 rm -rf "$SCRIPTS_DIR"
 
 echo "✅ Hoàn tất đóng gói toàn diện!"
-echo "   1. File PKG Cài tự động: $SCRIPT_DIR/KMO_LiveWallpaper-macOS-Installer.pkg"
-echo "   2. File DMG Kéo thả:     $SCRIPT_DIR/KMO_LiveWallpaper.dmg"
-echo "   3. File ZIP Truyền thống: $SCRIPT_DIR/KMO_LiveWallpaper-macOS-Universal.zip"
+echo "   1. File PKG Cài tự động: $SCRIPT_DIR/Nara_Wallpaper-macOS-Installer.pkg"
+echo "   2. File DMG Kéo thả:     $SCRIPT_DIR/Nara_Wallpaper.dmg"
+echo "   3. File ZIP Truyền thống: $SCRIPT_DIR/Nara_Wallpaper-macOS-Universal.zip"

@@ -6,8 +6,8 @@
 
 > **Bấm trực tiếp vào nút bên dưới, trình duyệt sẽ TỰ ĐỘNG TẢI file cài đặt về máy. Tải xong chỉ cần nhấp đúp để cài đặt như mọi ứng dụng bình thường!**
 
-[![Tải Nara Wall cho macOS (Cài 1-Click .PKG)](https://img.shields.io/badge/%F0%9F%8D%8E%20T%E1%BA%A3i%20Nara%20Wall%20cho%20macOS%20(1--Click%20.PKG)-00C853?style=for-the-badge&logo=apple&logoColor=white)](https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/KMO_LiveWallpaper-macOS-Installer.pkg)
-[![Tải bản kéo thả .DMG (macOS)](https://img.shields.io/badge/%F0%9F%92%BF%20T%E1%BA%A3i%20b%E1%BA%A3n%20k%C3%A9o%20th%E1%BA%A3%20.DMG%20(macOS)-2962FF?style=for-the-badge&logo=apple&logoColor=white)](https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/KMO_LiveWallpaper.dmg)
+[![Tải Nara Wallpaper cho macOS (Cài 1-Click .PKG)](https://img.shields.io/badge/%F0%9F%8D%8E%20T%E1%BA%A3i%20Nara%20Wallpaper%20cho%20macOS%20(1--Click%20.PKG)-00C853?style=for-the-badge&logo=apple&logoColor=white)](https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/Nara_Wallpaper-macOS-Installer.pkg)
+[![Tải bản kéo thả .DMG (macOS)](https://img.shields.io/badge/%F0%9F%92%BF%20T%E1%BA%A3i%20b%E1%BA%A3n%20k%C3%A9o%20th%E1%BA%A3%20.DMG%20(macOS)-2962FF?style=for-the-badge&logo=apple&logoColor=white)](https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/Nara_Wallpaper.dmg)
 [![Tải cho Windows 10/11](https://img.shields.io/badge/%F0%9F%AA%9F%20T%E1%BA%A3i%20cho%20Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Kctien2k3/KMO_LiveWallpaper/releases/latest)
 
 - **Cài xong có sẵn ngay bộ đôi hình nền 4K Ngày (Light) & Đêm (Dark)** — tự động đổi đúng `06:00` sáng & `18:00` tối, tối ưu sẵn toàn bộ thông số hiển thị.
