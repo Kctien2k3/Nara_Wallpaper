@@ -2,9 +2,10 @@
 set -e
 
 SCRIPT_DIR="${0:A:h}"
-APP_DIR="$SCRIPT_DIR/KMO_LiveWallpaper.app"
+APP_DIR="$SCRIPT_DIR/Nara Wallpaper.app"
 
-echo "🚀 Đang biên dịch KMO_LiveWallpaper (Universal Binary: Apple Silicon M1/M2/M3/M4 + Intel)..."
+echo "🚀 Đang biên dịch Nara Wallpaper (Universal Binary: Apple Silicon M1/M2/M3/M4 + Intel)..."
+rm -rf "$SCRIPT_DIR/KMO_LiveWallpaper.app"
 mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
 
 if [ -f "$SCRIPT_DIR/resources/default_light.mp4" ]; then
@@ -40,9 +41,9 @@ cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.0.2</string>
+    <string>2.0.3</string>
     <key>CFBundleVersion</key>
-    <string>202</string>
+    <string>203</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>
@@ -98,7 +99,7 @@ mkdir -p "$DMG_STAGING"
 cp -R "$APP_DIR" "$DMG_STAGING/"
 ln -s /Applications "$DMG_STAGING/Applications"
 rm -f "$SCRIPT_DIR/KMO_LiveWallpaper.dmg"
-hdiutil create -volname "KMO_LiveWallpaper" -srcfolder "$DMG_STAGING" -ov -format UDZO "$SCRIPT_DIR/KMO_LiveWallpaper.dmg" >/dev/null
+hdiutil create -volname "Nara Wallpaper" -srcfolder "$DMG_STAGING" -ov -format UDZO "$SCRIPT_DIR/KMO_LiveWallpaper.dmg" >/dev/null
 rm -rf "$DMG_STAGING"
 
 echo "⚙️ 3/3: Đang đóng gói file PKG Cài đặt tự động 1-Click (Apple Installer Package)..."
@@ -107,13 +108,16 @@ rm -rf "$SCRIPTS_DIR"
 mkdir -p "$SCRIPTS_DIR"
 cat << 'EOF' > "$SCRIPTS_DIR/postinstall"
 #!/bin/sh
-DEST="/Applications/KMO_LiveWallpaper.app"
+killall KMO_LiveWallpaper 2>/dev/null || true
+rm -rf "/Applications/KMO_LiveWallpaper.app" 2>/dev/null || true
+DEST="/Applications/Nara Wallpaper.app"
 xattr -dr com.apple.quarantine "$DEST" 2>/dev/null || true
 chmod -R 755 "$DEST" 2>/dev/null || true
-pluginkit -a "$DEST/Contents/Extensions/KMOWallpaperExtension.appex" 2>/dev/null || true
-pluginkit -e use -i com.kmo.KMO_LiveWallpaper.wallpaper-extension 2>/dev/null || true
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DEST" 2>/dev/null || true
 CONSOLE_USER=$(stat -f "%Su" /dev/console)
 if [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ]; then
+    sudo -u "$CONSOLE_USER" pluginkit -a "$DEST/Contents/Extensions/KMOWallpaperExtension.appex" 2>/dev/null || true
+    sudo -u "$CONSOLE_USER" pluginkit -e use -i com.kmo.KMO_LiveWallpaper.wallpaper-extension 2>/dev/null || true
     sudo -u "$CONSOLE_USER" open "$DEST" 2>/dev/null || true
 fi
 exit 0
@@ -125,7 +129,7 @@ pkgbuild --component "$APP_DIR" \
          --install-location "/Applications" \
          --scripts "$SCRIPTS_DIR" \
          --identifier "com.kmo.KMO_LiveWallpaper" \
-         --version "2.0" \
+         --version "2.0.3" \
          "/tmp/KMO_Component.pkg" >/dev/null 2>&1 || true
 
 productbuild --package "/tmp/KMO_Component.pkg" "$SCRIPT_DIR/KMO_LiveWallpaper-macOS-Installer.pkg" >/dev/null

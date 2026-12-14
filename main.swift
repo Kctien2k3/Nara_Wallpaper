@@ -134,9 +134,10 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var menuStatusItem: NSMenuItem!
     var menuCheckUpdateItem: NSMenuItem?
 
-    // Bộ tự động cập nhật (Zero-Polling: chỉ kiểm tra 1 lần khi mở app hoặc khi bấm nút)
-    let currentAppVersion = "2.0.2"
+    // Bộ tự động cập nhật (Zero-Polling: chỉ kiểm tra khi mở app / mở cài đặt, 0% CPU chạy nền)
+    let currentAppVersion = "2.0.3"
     let updateManifestURL = "https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/version.json"
+    var lastUpdateCheckAt: Date = .distantPast
     var availableUpdateVersion: String?
     var availableUpdateDownloadURL: String?
     var availableUpdateNotes: String?
@@ -1319,6 +1320,9 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
         updatePlaybackState()
         refreshStatusLabels()
+        if Date().timeIntervalSince(lastUpdateCheckAt) > 300 {
+            checkForUpdates(userInitiated: false)
+        }
     }
 
     @objc func hideToBackground() {
@@ -1497,7 +1501,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         if enabled {
             try? FileManager.default.createDirectory(at: launchAgentsDir, withIntermediateDirectories: true)
-            var execPath = "/Applications/KMO_LiveWallpaper.app/Contents/MacOS/KMO_LiveWallpaper"
+            var execPath = "/Applications/Nara Wallpaper.app/Contents/MacOS/KMO_LiveWallpaper"
             if !FileManager.default.fileExists(atPath: execPath) {
                 execPath = Bundle.main.executablePath ?? execPath
             }
@@ -2519,6 +2523,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func checkForUpdates(userInitiated: Bool) {
+        lastUpdateCheckAt = Date()
         guard let url = URL(string: updateManifestURL) else { return }
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10.0)
         req.setValue("KMO-Live-V2/\(currentAppVersion)", forHTTPHeaderField: "User-Agent")

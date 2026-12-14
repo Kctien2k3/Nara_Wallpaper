@@ -1,8 +1,8 @@
 {
-  "version": "2.0.2",
+  "version": "2.0.3",
   "name": "Nara Wallpaper",
   "mac_pkg_url": "https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/KMO_LiveWallpaper-macOS-Installer.pkg",
   "mac_dmg_url": "https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/KMO_LiveWallpaper.dmg",
   "win_zip_url": "https://github.com/Kctien2k3/KMO_LiveWallpaper/releases/latest",
-  "notes": "- Đổi tên ứng dụng thành Nara Wallpaper\n- Cập nhật chữ ký đáy: Nara Records Eco — by Tom Kei\n- Hiển thị nhãn phiên bản V2 (14.12.26) ở góc dưới giao diện"
+  "notes": "- Đổi hoàn toàn tên ứng dụng hệ thống thành Nara Wallpaper.app (gõ Spotlight tìm ra ngay!)\n- Cập nhật chữ ký đáy: Nara Records Eco — by Tom Kei\n- Hiển thị nhãn phiên bản V2 (14.12.26) ở góc dưới giao diện\n- Tự động kiểm tra bản mới mỗi khi mở cửa sổ cài đặt (0% CPU nền)"
 }

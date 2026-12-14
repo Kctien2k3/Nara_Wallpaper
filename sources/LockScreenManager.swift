@@ -59,6 +59,7 @@ final class LockScreenManager {
     func registerExtension() {
         let appPaths = [
             Bundle.main.bundleURL.appendingPathComponent("Contents/Extensions/KMOWallpaperExtension.appex").path,
+            "/Applications/Nara Wallpaper.app/Contents/Extensions/KMOWallpaperExtension.appex",
             "/Applications/KMO_LiveWallpaper.app/Contents/Extensions/KMOWallpaperExtension.appex"
         ]
         for extPath in appPaths where FileManager.default.fileExists(atPath: extPath) {
