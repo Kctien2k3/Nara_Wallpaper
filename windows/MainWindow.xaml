@@ -477,39 +477,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- CARD 3: Màn hình khóa & Screen Saver -->
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <!-- Row 1: Lock screen -->
-                        <DockPanel Margin="0,3,0,3">
-                            <TextBlock Text="🔒" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center" />
-                            <TextBlock Text="Chạy trên Màn hình khóa (Lock screen)" VerticalAlignment="Center" FontSize="13" Foreground="#ECECEC" />
-                            <CheckBox x:Name="CbLockScreen" Style="{StaticResource ModernToggleSwitch}"
-                                      IsChecked="True" Checked="CbLockScreen_Changed" Unchecked="CbLockScreen_Changed" />
-                        </DockPanel>
-
-                        <Separator Style="{StaticResource RowDivider}" />
-
-                        <!-- Row 2: Screen saver -->
-                        <DockPanel Margin="0,3,0,3">
-                            <TextBlock Text="🌙" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center" />
-                            <TextBlock Text="Chạy trên Trình bảo vệ màn hình (Screen saver)" VerticalAlignment="Center" FontSize="13" Foreground="#ECECEC" />
-                            <CheckBox x:Name="CbScreenSaver" Style="{StaticResource ModernToggleSwitch}"
-                                      IsChecked="True" Checked="CbScreenSaver_Changed" Unchecked="CbScreenSaver_Changed" />
-                        </DockPanel>
-
-                        <Separator Style="{StaticResource RowDivider}" />
-
-                        <!-- Row 3: Sync -->
-                        <DockPanel Margin="0,3,0,3">
-                            <TextBlock Text="🔗" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center" />
-                            <TextBlock Text="Đồng bộ kích cỡ &amp; màu với màn chính" VerticalAlignment="Center" FontSize="13" Foreground="#ECECEC" />
-                            <CheckBox x:Name="CbSyncLockScreen" Style="{StaticResource ModernToggleSwitch}"
-                                      IsChecked="True" Checked="CbSyncLockScreen_Changed" Unchecked="CbSyncLockScreen_Changed" />
-                        </DockPanel>
-                    </StackPanel>
-                </Border>
-
                 <!-- CARD 4: Tiết kiệm năng lượng & Mức trần -->
                 <Border Style="{StaticResource CardStyle}">
                     <StackPanel>

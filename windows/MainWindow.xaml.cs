@@ -158,11 +158,6 @@ namespace KMO_LiveWallpaper
                 ? Visibility.Collapsed
                 : Visibility.Visible;
 
-            // Màn hình khóa & Screen Saver
-            CbLockScreen.IsChecked = config.LockScreenEnabled;
-            CbScreenSaver.IsChecked = config.ScreenSaverEnabled;
-            CbSyncLockScreen.IsChecked = config.SyncLockScreenSettings;
-
             // Tiết kiệm năng lượng & Mức trần
             CbAutoPause90.IsChecked = config.AutoPause90Enabled;
             CbCeiling.IsChecked = config.CeilingEnabled;
@@ -408,14 +403,7 @@ namespace KMO_LiveWallpaper
             }
             else
             {
-                if (WallpaperManager.Instance.Config.SyncLockScreenSettings)
-                {
-                    _isInitializing = true;
-                    CbSyncLockScreen.IsChecked = false;
-                    _isInitializing = false;
-                    WallpaperManager.Instance.SetSyncLockScreenSettings(false);
-                }
-                WallpaperManager.Instance.SetLockScreenColorControls(c, s);
+                                WallpaperManager.Instance.SetLockScreenColorControls(c, s);
             }
         }
 
@@ -431,14 +419,7 @@ namespace KMO_LiveWallpaper
             }
             else
             {
-                if (WallpaperManager.Instance.Config.SyncLockScreenSettings)
-                {
-                    _isInitializing = true;
-                    CbSyncLockScreen.IsChecked = false;
-                    _isInitializing = false;
-                    WallpaperManager.Instance.SetSyncLockScreenSettings(false);
-                }
-                WallpaperManager.Instance.SetLockScreenTransform(stretchMode, zoom, ox, oy);
+                                WallpaperManager.Instance.SetLockScreenTransform(stretchMode, zoom, ox, oy);
             }
         }
 
@@ -465,38 +446,8 @@ namespace KMO_LiveWallpaper
             }
             else
             {
-                if (WallpaperManager.Instance.Config.SyncLockScreenSettings)
-                {
-                    _isInitializing = true;
-                    CbSyncLockScreen.IsChecked = false;
-                    _isInitializing = false;
-                    WallpaperManager.Instance.SetSyncLockScreenSettings(false);
-                }
-                WallpaperManager.Instance.SetLockScreenTransform(0, 1.0, 0, 0);
+                                WallpaperManager.Instance.SetLockScreenTransform(0, 1.0, 0, 0);
                 WallpaperManager.Instance.SetLockScreenColorControls(1.0, 1.0);
-            }
-        }
-
-        private void CbLockScreen_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isInitializing) return;
-            WallpaperManager.Instance.SetLockScreenEnabled(CbLockScreen.IsChecked == true);
-        }
-
-        private void CbScreenSaver_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isInitializing) return;
-            WallpaperManager.Instance.SetScreenSaverEnabled(CbScreenSaver.IsChecked == true);
-        }
-
-        private void CbSyncLockScreen_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isInitializing) return;
-            bool isSync = (CbSyncLockScreen.IsChecked == true);
-            WallpaperManager.Instance.SetSyncLockScreenSettings(isSync);
-            if (isSync && _currentScopeIndex == 1)
-            {
-                RefreshCard2UIForCurrentScope();
             }
         }
 
