@@ -32,4 +32,12 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+
+  <!-- Tự động biên dịch GPU Pixel Shader (ColorAdjust.hlsl -> ColorAdjust.ps) bằng fxc.exe khi build trên Windows / GitHub Actions -->
+  <Target Name="CompileColorAdjustShader" BeforeTargets="PrepareResources" Condition="'$(OS)' == 'Windows_NT' And Exists('Effects\ColorAdjust.hlsl')">
+    <Exec Command="powershell -NoProfile -Command &quot;$fxc = Get-ChildItem -Path 'C:\Program Files (x86)\Windows Kits\10\bin' -Filter 'fxc.exe' -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\x64\\fxc\.exe$' } | Sort-Object FullName -Descending | Select-Object -First 1; if ($fxc) { Write-Host ('Compiling ColorAdjust.hlsl with ' + $fxc.FullName); &amp; $fxc.FullName /T ps_2_0 /E main /nologo /Fo 'Effects\ColorAdjust.ps' 'Effects\ColorAdjust.hlsl' } else { Write-Host 'WARNING: fxc.exe not found, skipping ColorAdjust.ps compilation.' }&quot;" IgnoreExitCode="false" />
+    <ItemGroup Condition="Exists('Effects\ColorAdjust.ps')">
+      <Resource Include="Effects\ColorAdjust.ps" />
+    </ItemGroup>
+  </Target>
 </Project>
