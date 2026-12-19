@@ -41,7 +41,7 @@ cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.0.8</string>
+    <string>2.0.9</string>
     <key>CFBundleVersion</key>
     <string>208</string>
     <key>NSHighResolutionCapable</key>
@@ -130,7 +130,7 @@ pkgbuild --component "$APP_DIR" \
          --install-location "/Applications" \
          --scripts "$SCRIPTS_DIR" \
          --identifier "com.kmo.KMO_LiveWallpaper" \
-         --version "2.0.8" \
+         --version "2.0.9" \
          "/tmp/KMO_Component.pkg" >/dev/null 2>&1 || true
 
 productbuild --package "/tmp/KMO_Component.pkg" "$SCRIPT_DIR/Nara_Wallpaper-macOS-Installer.pkg" >/dev/null
