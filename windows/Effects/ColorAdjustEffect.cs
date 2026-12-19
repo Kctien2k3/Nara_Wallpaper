@@ -15,9 +15,9 @@ namespace KMO_LiveWallpaper.Effects
     {
         public static bool IsSupported { get; } = false;
 
-        public Brush Input
+        public System.Windows.Media.Brush Input
         {
-            get => (Brush)GetValue(InputProperty);
+            get => (System.Windows.Media.Brush)GetValue(InputProperty);
             set => SetValue(InputProperty, value);
         }
 
