@@ -184,20 +184,41 @@ namespace KMO_LiveWallpaper
                     return targetPath;
                 }
 
-                // 2. Đã có sẵn trong AppData và có dung lượng hợp lệ (> 500KB)
-                if (File.Exists(targetPath) && new FileInfo(targetPath).Length > 512 * 1024)
-                {
-                    return targetPath;
-                }
-
-                // 3. Trích xuất từ Embedded Resource tích hợp sẵn trong file exe
+                // 2. Luôn kiểm tra Embedded Resource tích hợp sẵn trong file exe.
+                // Nếu dung lượng khác bản cũ trong AppData (vd: bản cũ HEVC H.265 -> bản mới H.264), tự động ghi đè!
                 var assembly = System.Reflection.Assembly.GetExecutingAssembly();
                 using var stream = assembly.GetManifestResourceStream($"KMO_LiveWallpaper.{fileName}");
                 if (stream != null)
                 {
-                    using var fs = new FileStream(targetPath, FileMode.Create, FileAccess.Write);
-                    stream.CopyTo(fs);
-                    App.Log($"[WallpaperManager] Extracted embedded {fileName} to {targetPath} ({fs.Length} bytes)");
+                    bool needsExtract = !File.Exists(targetPath) || new FileInfo(targetPath).Length != stream.Length;
+                    if (needsExtract)
+                    {
+                        try
+                        {
+                            using var fs = new FileStream(targetPath, FileMode.Create, FileAccess.Write);
+                            stream.CopyTo(fs);
+                            App.Log($"[WallpaperManager] Extracted embedded {fileName} to {targetPath} ({fs.Length} bytes)");
+                        }
+                        catch (IOException)
+                        {
+                            // File cũ đang bị tiến trình phát khóa: giải nén ra tệp dự phòng để phát được ngay
+                            string fallbackPath = Path.Combine(appDataDir, $"h264_{fileName}");
+                            if (!File.Exists(fallbackPath) || new FileInfo(fallbackPath).Length != stream.Length)
+                            {
+                                stream.Position = 0;
+                                using var fs = new FileStream(fallbackPath, FileMode.Create, FileAccess.Write);
+                                stream.CopyTo(fs);
+                                App.Log($"[WallpaperManager] Extracted embedded {fileName} to fallback {fallbackPath} ({fs.Length} bytes)");
+                            }
+                            return fallbackPath;
+                        }
+                    }
+                    return targetPath;
+                }
+
+                // 3. Dự phòng: đã có sẵn trong AppData và có dung lượng hợp lệ (> 500KB)
+                if (File.Exists(targetPath) && new FileInfo(targetPath).Length > 512 * 1024)
+                {
                     return targetPath;
                 }
 
