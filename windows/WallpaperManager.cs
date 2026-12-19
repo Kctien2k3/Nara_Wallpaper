@@ -64,7 +64,8 @@ namespace KMO_LiveWallpaper
         private string _currentLoadedVideoPath = string.Empty;
 
         // Bộ tự động cập nhật (Mở app → tự check 1 lần → tự tải & tự thay thế file .exe, 0% CPU chạy nền)
-        public const string CurrentAppVersion = "2.0.9";
+        public const string CurrentAppVersion = "2.0.10";
+        public const string UpdateManifestApiUrl = "https://api.github.com/repos/Kctien2k3/Nara_Wallpaper/contents/version.json?ref=main";
         public const string UpdateManifestUrl = "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/version.json";
         public string? AvailableUpdateVersion { get; private set; }
         public string? AvailableUpdateUrl { get; private set; }
@@ -383,9 +384,22 @@ namespace KMO_LiveWallpaper
 
             try
             {
-                using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+                using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(8) };
                 http.DefaultRequestHeaders.UserAgent.ParseAdd($"Nara-Wallpaper-Win/{CurrentAppVersion}");
-                string jsonStr = await http.GetStringAsync(UpdateManifestUrl);
+                string jsonStr;
+                try
+                {
+                    using var apiReq = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, UpdateManifestApiUrl);
+                    apiReq.Headers.Accept.ParseAdd("application/vnd.github.raw");
+                    using var apiResp = await http.SendAsync(apiReq);
+                    apiResp.EnsureSuccessStatusCode();
+                    jsonStr = await apiResp.Content.ReadAsStringAsync();
+                }
+                catch (Exception apiEx)
+                {
+                    App.Log($"[AutoUpdater] api.github.com failed ({apiEx.Message}); trying raw.githubusercontent.com...");
+                    jsonStr = await http.GetStringAsync(UpdateManifestUrl);
+                }
                 using var doc = JsonDocument.Parse(jsonStr);
                 var root = doc.RootElement;
 
@@ -410,6 +424,25 @@ namespace KMO_LiveWallpaper
                     {
                         _attemptedAutoUpdateVersion = latestVer;
                         _ = DownloadAndApplyExeUpdateAsync(exeUrl, latestVer);
+                    }
+                    else if (userInitiated)
+                    {
+                        string msg = $"Đã có phiên bản mới Nara Wallpaper v{latestVer}!\n";
+                        if (!string.IsNullOrEmpty(notes)) msg += $"\nCó gì mới:\n{notes}\n";
+                        msg += "\nBạn có muốn mở trang tải gói cập nhật ngay bây giờ không?";
+                        var res = System.Windows.MessageBox.Show(
+                            msg,
+                            "Cập nhật mới — Nara Wallpaper",
+                            System.Windows.MessageBoxButton.YesNo,
+                            System.Windows.MessageBoxImage.Information);
+                        if (res == System.Windows.MessageBoxResult.Yes)
+                        {
+                            try
+                            {
+                                Process.Start(new ProcessStartInfo { FileName = winUrl, UseShellExecute = true });
+                            }
+                            catch { }
+                        }
                     }
                 }
                 else
