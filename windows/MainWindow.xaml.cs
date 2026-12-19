@@ -26,11 +26,17 @@ namespace KMO_LiveWallpaper
 
             WallpaperManager.Instance.StateChanged += OnWallpaperStateChanged;
             WallpaperManager.Instance.VideoInfoUpdated += OnVideoInfoUpdated;
+            WallpaperManager.Instance.UpdateAvailableChanged += OnUpdateAvailableChanged;
             Closing += OnWindowClosing;
             Loaded += (s, e) =>
             {
                 App.Log("[MainWindow] Event: Loaded");
                 OnWallpaperStateChanged();
+                _ = WallpaperManager.Instance.CheckForUpdatesAsync(false);
+            };
+            Activated += (s, e) =>
+            {
+                _ = WallpaperManager.Instance.CheckForUpdatesAsync(false);
             };
             App.Log("[MainWindow] Constructor complete");
         }
@@ -138,6 +144,18 @@ namespace KMO_LiveWallpaper
             RbFps30.IsChecked = (config.FpsMode == 0);
             RbFps60.IsChecked = (config.FpsMode == 1);
             RbFps120.IsChecked = (config.FpsMode == 2);
+
+            // Lịch Ngày & Đêm
+            CbDayNight.IsChecked = config.DayNightEnabled;
+            TxtDayTime.Text = $"{config.DayStartHour:D2}:{config.DayStartMinute:D2}";
+            TxtNightTime.Text = $"{config.NightStartHour:D2}:{config.NightStartMinute:D2}";
+            TxtDayVideoName.Text = string.IsNullOrEmpty(config.DayVideoPath) ? "Chưa chọn" : Path.GetFileName(config.DayVideoPath);
+            TxtNightVideoName.Text = string.IsNullOrEmpty(config.NightVideoPath) ? "Chưa chọn" : Path.GetFileName(config.NightVideoPath);
+
+            // Nút cập nhật nếu đã phát hiện bản mới
+            BtnUpdateAvailable.Visibility = string.IsNullOrEmpty(WallpaperManager.Instance.AvailableUpdateVersion)
+                ? Visibility.Collapsed
+                : Visibility.Visible;
 
             // Màn hình khóa & Screen Saver
             CbLockScreen.IsChecked = config.LockScreenEnabled;
@@ -524,6 +542,117 @@ namespace KMO_LiveWallpaper
         private void BtnExit_Click(object sender, RoutedEventArgs e)
         {
             (Application.Current as App)?.ExitApplication();
+        }
+
+        private void OnUpdateAvailableChanged(string? version, string? url, string? notes)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                BtnUpdateAvailable.Visibility = string.IsNullOrEmpty(version)
+                    ? Visibility.Collapsed
+                    : Visibility.Visible;
+            });
+        }
+
+        private void BtnUpdateAvailable_Click(object sender, RoutedEventArgs e)
+        {
+            string? ver = WallpaperManager.Instance.AvailableUpdateVersion;
+            string? url = WallpaperManager.Instance.AvailableUpdateUrl;
+            string? notes = WallpaperManager.Instance.AvailableUpdateNotes;
+            if (string.IsNullOrEmpty(ver) || string.IsNullOrEmpty(url))
+            {
+                _ = WallpaperManager.Instance.CheckForUpdatesAsync(true);
+                return;
+            }
+
+            string msg = $"Đã có phiên bản mới Nara Wallpaper v{ver}!\n";
+            if (!string.IsNullOrEmpty(notes)) msg += $"\nCó gì mới:\n{notes}\n";
+            msg += "\nBạn có muốn mở trang tải gói cập nhật ngay bây giờ không?";
+
+            var res = System.Windows.MessageBox.Show(msg, "Cập nhật mới — Nara Wallpaper", MessageBoxButton.YesNo, MessageBoxImage.Information);
+            if (res == MessageBoxResult.Yes)
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+                }
+                catch { }
+            }
+        }
+
+        private void CbDayNight_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isInitializing) return;
+            WallpaperManager.Instance.SetDayNightEnabled(CbDayNight.IsChecked == true);
+        }
+
+        private void DayNightTime_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (_isInitializing) return;
+            var cfg = WallpaperManager.Instance.Config;
+            int dH = cfg.DayStartHour, dM = cfg.DayStartMinute;
+            int nH = cfg.NightStartHour, nM = cfg.NightStartMinute;
+
+            if (TimeSpan.TryParse(TxtDayTime.Text.Trim(), out var dTs))
+            {
+                dH = dTs.Hours;
+                dM = dTs.Minutes;
+            }
+            if (TimeSpan.TryParse(TxtNightTime.Text.Trim(), out var nTs))
+            {
+                nH = nTs.Hours;
+                nM = nTs.Minutes;
+            }
+
+            TxtDayTime.Text = $"{dH:D2}:{dM:D2}";
+            TxtNightTime.Text = $"{nH:D2}:{nM:D2}";
+            WallpaperManager.Instance.SetDayNightTimes(dH, dM, nH, nM);
+        }
+
+        private void BtnChooseDayVideo_Click(object sender, RoutedEventArgs e)
+        {
+            PickScheduledVideo(isDay: true);
+        }
+
+        private void BtnChooseNightVideo_Click(object sender, RoutedEventArgs e)
+        {
+            PickScheduledVideo(isDay: false);
+        }
+
+        private void PickScheduledVideo(bool isDay)
+        {
+            var dlg = new OpenFileDialog
+            {
+                Title = isDay ? "Chọn Video Ban Ngày (☀️)" : "Chọn Video Ban Đêm (🌙)",
+                Filter = "Tệp Video (*.mp4;*.mov;*.wmv;*.mkv)|*.mp4;*.mov;*.wmv;*.mkv|Tất cả tệp (*.*)|*.*",
+                CheckFileExists = true
+            };
+
+            if (dlg.ShowDialog() == true)
+            {
+                string selected = dlg.FileName;
+                var (duration, _, _) = WallpaperManager.GetVideoMetadata(selected);
+                if (duration > TimeSpan.FromSeconds(60.5))
+                {
+                    System.Windows.MessageBox.Show(
+                        $"Video đã chọn có thời lượng: {duration:mm\\:ss} (vượt quá giới hạn tối đa 60 giây).\nVui lòng chọn video dưới 1 phút để tối ưu RAM/CPU!",
+                        "Thời lượng video vượt quá 60s",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    return;
+                }
+
+                if (isDay)
+                {
+                    TxtDayVideoName.Text = Path.GetFileName(selected);
+                    WallpaperManager.Instance.SetDayVideoPath(selected);
+                }
+                else
+                {
+                    TxtNightVideoName.Text = Path.GetFileName(selected);
+                    WallpaperManager.Instance.SetNightVideoPath(selected);
+                }
+            }
         }
 
         private void OnWindowClosing(object? sender, CancelEventArgs e)

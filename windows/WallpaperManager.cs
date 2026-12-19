@@ -12,26 +12,33 @@ namespace KMO_LiveWallpaper
     public class WallpaperConfig
     {
         public string VideoPath { get; set; } = string.Empty;
-        public int StretchMode { get; set; } = 0; // 0: Lấp đầy, 1: Vừa khít, 2: Kéo giãn
+        public int StretchMode { get; set; } = 1; // 0: Lấp đầy, 1: Vừa khít (Mặc định Nara Wallpaper), 2: Kéo giãn
         public double ZoomScale { get; set; } = 1.0;
         public double OffsetX { get; set; } = 0.0;
-        public double OffsetY { get; set; } = 0.0;
-        public double ContrastValue { get; set; } = 1.0; // 0.80 - 1.30, mặc định 1.0 (100% nguyên bản)
-        public double SaturationValue { get; set; } = 1.0; // 0.50 - 1.50, mặc định 1.0 (100% nguyên bản)
+        public double OffsetY { get; set; } = 83.0; // Mặc định Nara Wallpaper: 83
+        public double ContrastValue { get; set; } = 1.01; // Mặc định Nara Wallpaper: 101%
+        public double SaturationValue { get; set; } = 1.25; // Mặc định Nara Wallpaper: 125%
         public int FpsMode { get; set; } = 1; // 0: 30 FPS, 1: 60 FPS, 2: 120 FPS
+        public bool DayNightEnabled { get; set; } = true; // Mặc định BẬT lịch Ngày & Đêm (06:00 / 18:00)
+        public int DayStartHour { get; set; } = 6;
+        public int DayStartMinute { get; set; } = 0;
+        public int NightStartHour { get; set; } = 18;
+        public int NightStartMinute { get; set; } = 0;
+        public string DayVideoPath { get; set; } = string.Empty;
+        public string NightVideoPath { get; set; } = string.Empty;
         public bool LockScreenEnabled { get; set; } = true;
         public bool ScreenSaverEnabled { get; set; } = true;
         public bool SyncLockScreenSettings { get; set; } = true;
-        public int LockGravityMode { get; set; } = 0;
+        public int LockGravityMode { get; set; } = 1;
         public double LockZoomScale { get; set; } = 1.0;
         public double LockOffsetX { get; set; } = 0.0;
-        public double LockOffsetY { get; set; } = 0.0;
-        public double LockContrastValue { get; set; } = 1.0;
-        public double LockSaturationValue { get; set; } = 1.0;
+        public double LockOffsetY { get; set; } = 83.0;
+        public double LockContrastValue { get; set; } = 1.01;
+        public double LockSaturationValue { get; set; } = 1.25;
         public bool AutoPause90Enabled { get; set; } = true;
         public bool CeilingEnabled { get; set; } = true;
         public bool IsMuted { get; set; } = true;
-        public int ResolutionMode { get; set; } = 2; // 0: 1080p, 1: 2K, 2: 4K
+        public int ResolutionMode { get; set; } = 2; // 0: 1080p, 1: 2K, 2: 4K Gốc
         public bool AutoLaunchStartup { get; set; } = true;
     }
 
@@ -44,6 +51,7 @@ namespace KMO_LiveWallpaper
         private readonly DispatcherTimer _monitorTimer;
         private DispatcherTimer? _pauseDebounceTimer;
         private DispatcherTimer? _eventDebounceTimer;
+        private DispatcherTimer? _dayNightTimer;
         private IntPtr _hWinEventHook = IntPtr.Zero;
         private Win32.WinEventDelegate? _winEventProc;
 
@@ -53,6 +61,16 @@ namespace KMO_LiveWallpaper
         private bool _userPaused = false;
         private double _lastCoverage = 0.0;
         private double _smoothedCPU = 0.0;
+        private string _currentLoadedVideoPath = string.Empty;
+
+        // Bộ tự động cập nhật (Zero-Polling: 0% CPU chạy nền)
+        public const string CurrentAppVersion = "2.0.4";
+        public const string UpdateManifestUrl = "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/version.json";
+        public string? AvailableUpdateVersion { get; private set; }
+        public string? AvailableUpdateUrl { get; private set; }
+        public string? AvailableUpdateNotes { get; private set; }
+        private DateTime _lastUpdateCheckAt = DateTime.MinValue;
+        public event Action<string?, string?, string?>? UpdateAvailableChanged;
 
         public WallpaperConfig Config => _config;
         public double LastCoverage => _lastCoverage;
@@ -76,10 +94,11 @@ namespace KMO_LiveWallpaper
         {
             LoadConfig();
 
-            // Đăng ký sự kiện nguồn và hiển thị của Windows
+            // Đăng ký sự kiện nguồn, thời gian và hiển thị của Windows
             SystemEvents.SessionSwitch += OnSessionSwitch;
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+            SystemEvents.TimeChanged += OnSystemTimeChanged;
 
             // Lắng nghe sự kiện cửa sổ tức thì (60ms) như macOS: chuyển app, di chuyển, phóng to, thu nhỏ
             _winEventProc = new Win32.WinEventDelegate(OnWinEvent);
@@ -124,30 +143,34 @@ namespace KMO_LiveWallpaper
             _eventDebounceTimer.Start();
         }
 
-        public static string EnsureDefaultVideoAvailable()
+        public static string EnsureDefaultVideoAvailable() => EnsureBundledVideoAvailable("default_light.mp4");
+        public static string EnsureDefaultLightVideoAvailable() => EnsureBundledVideoAvailable("default_light.mp4");
+        public static string EnsureDefaultDarkVideoAvailable() => EnsureBundledVideoAvailable("default_dark.mp4");
+
+        private static string EnsureBundledVideoAvailable(string fileName)
         {
             try
             {
                 string appDataDir = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "KMO_LiveWallpaper");
+                    "Nara_Wallpaper");
                 if (!Directory.Exists(appDataDir))
                 {
                     Directory.CreateDirectory(appDataDir);
                 }
 
-                string targetPath = Path.Combine(appDataDir, "default.mp4");
+                string targetPath = Path.Combine(appDataDir, fileName);
 
-                // 1. Đã có sẵn trong AppData và có dung lượng hợp lệ (> 1MB)
-                if (File.Exists(targetPath) && new FileInfo(targetPath).Length > 1024 * 1024)
+                // 1. Đã có sẵn trong AppData và có dung lượng hợp lệ (> 500KB)
+                if (File.Exists(targetPath) && new FileInfo(targetPath).Length > 512 * 1024)
                 {
                     return targetPath;
                 }
 
-                // 2. Kiểm tra tệp default.mp4 nằm cùng thư mục với tệp exe
+                // 2. Kiểm tra tệp nằm cùng thư mục với tệp exe
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-                string localDefault = Path.Combine(baseDir, "default.mp4");
-                if (File.Exists(localDefault) && new FileInfo(localDefault).Length > 1024 * 1024)
+                string localDefault = Path.Combine(baseDir, fileName);
+                if (File.Exists(localDefault) && new FileInfo(localDefault).Length > 512 * 1024)
                 {
                     try
                     {
@@ -162,12 +185,12 @@ namespace KMO_LiveWallpaper
 
                 // 3. Trích xuất từ Embedded Resource tích hợp sẵn trong file exe
                 var assembly = System.Reflection.Assembly.GetExecutingAssembly();
-                using var stream = assembly.GetManifestResourceStream("KMO_LiveWallpaper.default.mp4");
+                using var stream = assembly.GetManifestResourceStream($"KMO_LiveWallpaper.{fileName}");
                 if (stream != null)
                 {
                     using var fs = new FileStream(targetPath, FileMode.Create, FileAccess.Write);
                     stream.CopyTo(fs);
-                    App.Log($"[WallpaperManager] Extracted embedded default.mp4 to {targetPath} ({fs.Length} bytes)");
+                    App.Log($"[WallpaperManager] Extracted embedded {fileName} to {targetPath} ({fs.Length} bytes)");
                     return targetPath;
                 }
 
@@ -176,10 +199,207 @@ namespace KMO_LiveWallpaper
             }
             catch (Exception ex)
             {
-                App.Log($"[WallpaperManager] EnsureDefaultVideoAvailable error: {ex.Message}");
+                App.Log($"[WallpaperManager] EnsureBundledVideoAvailable({fileName}) error: {ex.Message}");
             }
 
             return string.Empty;
+        }
+
+        // MARK: - Bộ Lập Lịch Ngày & Đêm Không Đếm (Zero-Polling One-Shot Timer)
+        public bool IsCurrentlyDaytime(DateTime? nowOpt = null)
+        {
+            var now = nowOpt ?? DateTime.Now;
+            int nowMin = now.Hour * 60 + now.Minute;
+            int dayMin = _config.DayStartHour * 60 + _config.DayStartMinute;
+            int nightMin = _config.NightStartHour * 60 + _config.NightStartMinute;
+
+            if (dayMin == nightMin) return true;
+            if (dayMin < nightMin)
+                return nowMin >= dayMin && nowMin < nightMin;
+            return nowMin >= dayMin || nowMin < nightMin;
+        }
+
+        public string ResolvedScheduledVideoPath(DateTime? nowOpt = null)
+        {
+            string path = IsCurrentlyDaytime(nowOpt) ? _config.DayVideoPath : _config.NightVideoPath;
+            if (!string.IsNullOrEmpty(path) && File.Exists(path)) return path;
+            return IsCurrentlyDaytime(nowOpt) ? EnsureDefaultLightVideoAvailable() : EnsureDefaultDarkVideoAvailable();
+        }
+
+        public void ScheduleNextDayNightTransition()
+        {
+            _dayNightTimer?.Stop();
+            _dayNightTimer = null;
+            if (!_config.DayNightEnabled) return;
+
+            var now = DateTime.Now;
+            DateTime NextOccur(int h, int m)
+            {
+                var cand = new DateTime(now.Year, now.Month, now.Day, h, m, 0);
+                return cand <= now ? cand.AddDays(1) : cand;
+            }
+
+            var nextDay = NextOccur(_config.DayStartHour, _config.DayStartMinute);
+            var nextNight = NextOccur(_config.NightStartHour, _config.NightStartMinute);
+            var nextTransition = nextDay < nextNight ? nextDay : nextNight;
+            var delay = nextTransition - now;
+            if (delay < TimeSpan.FromSeconds(1)) delay = TimeSpan.FromSeconds(1);
+
+            _dayNightTimer = new DispatcherTimer { Interval = delay };
+            _dayNightTimer.Tick += (s, e) =>
+            {
+                _dayNightTimer?.Stop();
+                _dayNightTimer = null;
+                ApplyDayNightVideoIfNeeded();
+                ScheduleNextDayNightTransition();
+            };
+            _dayNightTimer.Start();
+            App.Log($"[DayNight] Scheduled next one-shot transition at {nextTransition:HH:mm:ss} (in {delay.TotalMinutes:F1} min)");
+        }
+
+        public void ApplyDayNightVideoIfNeeded()
+        {
+            if (!_config.DayNightEnabled) return;
+            string target = ResolvedScheduledVideoPath();
+            if (!string.IsNullOrEmpty(target) && File.Exists(target) &&
+                !string.Equals(_currentLoadedVideoPath, target, StringComparison.OrdinalIgnoreCase))
+            {
+                _currentLoadedVideoPath = target;
+                foreach (var win in _wallpaperWindows)
+                {
+                    win.LoadVideo(target);
+                }
+                StateChanged?.Invoke();
+            }
+        }
+
+        public void SetDayNightEnabled(bool enabled)
+        {
+            _config.DayNightEnabled = enabled;
+            SaveConfig();
+            if (enabled)
+            {
+                ApplyDayNightVideoIfNeeded();
+                ScheduleNextDayNightTransition();
+            }
+            else
+            {
+                _dayNightTimer?.Stop();
+                _dayNightTimer = null;
+                if (!string.IsNullOrEmpty(_config.VideoPath) && File.Exists(_config.VideoPath) &&
+                    !string.Equals(_currentLoadedVideoPath, _config.VideoPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    _currentLoadedVideoPath = _config.VideoPath;
+                    foreach (var win in _wallpaperWindows) win.LoadVideo(_config.VideoPath);
+                }
+            }
+            StateChanged?.Invoke();
+        }
+
+        public void SetDayNightTimes(int dayH, int dayM, int nightH, int nightM)
+        {
+            _config.DayStartHour = Math.Clamp(dayH, 0, 23);
+            _config.DayStartMinute = Math.Clamp(dayM, 0, 59);
+            _config.NightStartHour = Math.Clamp(nightH, 0, 23);
+            _config.NightStartMinute = Math.Clamp(nightM, 0, 59);
+            SaveConfig();
+            if (_config.DayNightEnabled)
+            {
+                ApplyDayNightVideoIfNeeded();
+                ScheduleNextDayNightTransition();
+            }
+            StateChanged?.Invoke();
+        }
+
+        public void SetDayVideoPath(string path)
+        {
+            _config.DayVideoPath = path;
+            SaveConfig();
+            if (_config.DayNightEnabled)
+            {
+                ApplyDayNightVideoIfNeeded();
+                ScheduleNextDayNightTransition();
+            }
+            StateChanged?.Invoke();
+        }
+
+        public void SetNightVideoPath(string path)
+        {
+            _config.NightVideoPath = path;
+            SaveConfig();
+            if (_config.DayNightEnabled)
+            {
+                ApplyDayNightVideoIfNeeded();
+                ScheduleNextDayNightTransition();
+            }
+            StateChanged?.Invoke();
+        }
+
+        private void OnSystemTimeChanged(object? sender, EventArgs e)
+        {
+            if (_config.DayNightEnabled)
+            {
+                ApplyDayNightVideoIfNeeded();
+                ScheduleNextDayNightTransition();
+            }
+        }
+
+        // MARK: - Bộ Tự Động Kiểm Tra Cập Nhật Từ GitHub (Zero-Polling)
+        public async System.Threading.Tasks.Task CheckForUpdatesAsync(bool userInitiated)
+        {
+            if (!userInitiated && (DateTime.Now - _lastUpdateCheckAt).TotalMinutes < 5)
+            {
+                return;
+            }
+            _lastUpdateCheckAt = DateTime.Now;
+
+            try
+            {
+                using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+                http.DefaultRequestHeaders.UserAgent.ParseAdd($"Nara-Wallpaper-Win/{CurrentAppVersion}");
+                string jsonStr = await http.GetStringAsync(UpdateManifestUrl);
+                using var doc = JsonDocument.Parse(jsonStr);
+                var root = doc.RootElement;
+
+                string latestVer = root.TryGetProperty("version", out var vProp) ? (vProp.GetString() ?? "") : "";
+                string winUrl = root.TryGetProperty("win_zip_url", out var uProp)
+                    ? (uProp.GetString() ?? "https://github.com/Kctien2k3/Nara_Wallpaper/releases/latest")
+                    : "https://github.com/Kctien2k3/Nara_Wallpaper/releases/latest";
+                string notes = root.TryGetProperty("notes", out var nProp) ? (nProp.GetString() ?? "") : "";
+
+                if (Version.TryParse(latestVer, out var remoteV) && Version.TryParse(CurrentAppVersion, out var localV) && remoteV > localV)
+                {
+                    AvailableUpdateVersion = latestVer;
+                    AvailableUpdateUrl = winUrl;
+                    AvailableUpdateNotes = notes;
+                    UpdateAvailableChanged?.Invoke(latestVer, winUrl, notes);
+                }
+                else
+                {
+                    AvailableUpdateVersion = null;
+                    UpdateAvailableChanged?.Invoke(null, null, null);
+                    if (userInitiated)
+                    {
+                        System.Windows.MessageBox.Show(
+                            $"Nara Wallpaper (v{CurrentAppVersion}) đã là phiên bản mới nhất hiện tại!",
+                            "Không có bản cập nhật mới",
+                            System.Windows.MessageBoxButton.OK,
+                            System.Windows.MessageBoxImage.Information);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Log($"[AutoUpdater] Check failed: {ex.Message}");
+                if (userInitiated)
+                {
+                    System.Windows.MessageBox.Show(
+                        "Không thể kết nối đến máy chủ GitHub để kiểm tra cập nhật. Vui lòng thử lại sau.",
+                        "Lỗi kiểm tra cập nhật",
+                        System.Windows.MessageBoxButton.OK,
+                        System.Windows.MessageBoxImage.Warning);
+                }
+            }
         }
 
         public void InitializeDisplays()
@@ -201,6 +421,13 @@ namespace KMO_LiveWallpaper
                 }
             }
 
+            string initialVideo = _config.DayNightEnabled ? ResolvedScheduledVideoPath() : _config.VideoPath;
+            if (string.IsNullOrEmpty(initialVideo) || !File.Exists(initialVideo))
+            {
+                initialVideo = _config.VideoPath;
+            }
+            _currentLoadedVideoPath = initialVideo;
+
             foreach (var screen in Screen.AllScreens)
             {
                 var win = new WallpaperWindow(screen);
@@ -218,12 +445,13 @@ namespace KMO_LiveWallpaper
                     VideoInfoUpdated?.Invoke(w, h, dur);
                 };
                 win.Show();
-                win.LoadVideo(_config.VideoPath);
+                win.LoadVideo(initialVideo);
                 _wallpaperWindows.Add(win);
             }
 
-            // Đăng ký tệp Screen Saver .scr
+            // Đăng ký tệp Screen Saver .scr & Lên lịch Ngày/Đêm không đếm
             LockScreenManager.RegisterScreenSaverExecutable();
+            ScheduleNextDayNightTransition();
 
             UpdatePlaybackState();
         }
@@ -517,6 +745,11 @@ namespace KMO_LiveWallpaper
             else if (e.Reason == SessionSwitchReason.SessionUnlock)
             {
                 _isScreenLocked = false;
+                if (_config.DayNightEnabled)
+                {
+                    ApplyDayNightVideoIfNeeded();
+                    ScheduleNextDayNightTransition();
+                }
                 UpdatePlaybackState();
             }
         }
@@ -532,6 +765,11 @@ namespace KMO_LiveWallpaper
             else if (e.Mode == PowerModes.Resume)
             {
                 _isSuspended = false;
+                if (_config.DayNightEnabled)
+                {
+                    ApplyDayNightVideoIfNeeded();
+                    ScheduleNextDayNightTransition();
+                }
                 UpdatePlaybackState();
             }
         }
@@ -599,18 +837,29 @@ namespace KMO_LiveWallpaper
             }
             catch { }
 
-            // Nếu người dùng mới cài đặt lần đầu hoặc chưa có video (hoặc video cũ bị xóa)
-            // Tự động gắn video hình nền mặc định để tuyệt đối không bị màn hình đen/trống!
+            // Tự động gắn bộ đôi video Ngày (Light) & Đêm (Dark) mặc định khi mới cài
+            bool configChanged = false;
+            if (string.IsNullOrEmpty(_config.DayVideoPath) || !File.Exists(_config.DayVideoPath))
+            {
+                string lightVid = EnsureDefaultLightVideoAvailable();
+                if (!string.IsNullOrEmpty(lightVid)) { _config.DayVideoPath = lightVid; configChanged = true; }
+            }
+            if (string.IsNullOrEmpty(_config.NightVideoPath) || !File.Exists(_config.NightVideoPath))
+            {
+                string darkVid = EnsureDefaultDarkVideoAvailable();
+                if (!string.IsNullOrEmpty(darkVid)) { _config.NightVideoPath = darkVid; configChanged = true; }
+            }
             if (string.IsNullOrEmpty(_config.VideoPath) || !File.Exists(_config.VideoPath))
             {
-                string defaultVid = EnsureDefaultVideoAvailable();
+                string defaultVid = EnsureDefaultLightVideoAvailable();
                 if (!string.IsNullOrEmpty(defaultVid))
                 {
                     _config.VideoPath = defaultVid;
-                    SaveConfig();
+                    configChanged = true;
                     App.Log($"[WallpaperManager] Loaded default fallback wallpaper: {defaultVid}");
                 }
             }
+            if (configChanged) SaveConfig();
         }
 
         public void SaveConfig()
@@ -792,9 +1041,11 @@ namespace KMO_LiveWallpaper
             _eventDebounceTimer?.Stop();
             _monitorTimer.Stop();
             _pauseDebounceTimer?.Stop();
+            _dayNightTimer?.Stop();
             SystemEvents.SessionSwitch -= OnSessionSwitch;
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            SystemEvents.TimeChanged -= OnSystemTimeChanged;
             CloseAllDisplays();
         }
     }

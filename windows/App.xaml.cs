@@ -172,13 +172,13 @@ namespace KMO_LiveWallpaper
             _trayIcon = new NotifyIcon
             {
                 Icon = icon,
-                Text = "KMO Live Wallpaper",
+                Text = "Nara Wallpaper",
                 Visible = true
             };
 
             var contextMenu = new ContextMenuStrip();
 
-            var openItem = new ToolStripMenuItem("Mở KMO Live Wallpaper");
+            var openItem = new ToolStripMenuItem("Mở Nara Wallpaper");
             openItem.Font = new System.Drawing.Font(openItem.Font, System.Drawing.FontStyle.Bold);
             openItem.Click += (s, e) => ShowMainWindow();
             contextMenu.Items.Add(openItem);
@@ -234,6 +234,10 @@ namespace KMO_LiveWallpaper
             contextMenu.Items.Add(startupItem);
 
             contextMenu.Items.Add(new ToolStripSeparator());
+
+            var checkUpdateItem = new ToolStripMenuItem($"Kiểm tra cập nhật (v{WallpaperManager.CurrentAppVersion})...");
+            checkUpdateItem.Click += async (s, e) => await WallpaperManager.Instance.CheckForUpdatesAsync(true);
+            contextMenu.Items.Add(checkUpdateItem);
 
             var playPauseItem = new ToolStripMenuItem("Tạm dừng / Phát tiếp");
             playPauseItem.Click += (s, e) => WallpaperManager.Instance.TogglePlayPause();

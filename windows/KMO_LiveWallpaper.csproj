@@ -7,11 +7,11 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>KMO_LiveWallpaper</RootNamespace>
-    <AssemblyName>KMO_LiveWallpaper</AssemblyName>
-    <ApplicationTitle>KMO Live Wallpaper</ApplicationTitle>
-    <Product>KMO Live Wallpaper for Windows</Product>
-    <Company>KMO</Company>
-    <Version>2.0.0</Version>
+    <AssemblyName>Nara_Wallpaper</AssemblyName>
+    <ApplicationTitle>Nara Wallpaper</ApplicationTitle>
+    <Product>Nara Wallpaper (Nara Records Eco — by Tom Kei)</Product>
+    <Company>Nara Records Eco</Company>
+    <Version>2.0.4</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
@@ -23,8 +23,12 @@
   <ItemGroup>
     <Resource Include="app.ico" />
     <Resource Include="app.png" />
-    <EmbeddedResource Include="default.mp4" />
-    <None Update="default.mp4">
+    <EmbeddedResource Include="default_light.mp4" />
+    <EmbeddedResource Include="default_dark.mp4" />
+    <None Update="default_light.mp4">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="default_dark.mp4">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
