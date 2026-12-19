@@ -35,11 +35,15 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-echo [2/3] Dang bien dich ban Release Single-File Standalone (x64)...
-dotnet publish "%~dp0KMO_LiveWallpaper.csproj" -c Release -r win-x64 -o "%~dp0publish"
+echo [2/3] Dang bien dich nhanh Nara_Wallpaper.exe ^(che do nhe, khong tai 300MB runtime^)...
+echo       Vui long cho khoang 15-45 giay ^(dung dong cua so^)...
+set "DOTNET_CLI_TELEMETRY_OPTOUT=1"
+set "DOTNET_NOLOGO=1"
+dotnet publish "%~dp0KMO_LiveWallpaper.csproj" -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false -o "%~dp0publish"
 
 if %errorlevel% neq 0 (
-    echo [LOI] Qua trinh bien dich that bai!
+    echo.
+    echo [LOI] Qua trinh bien dich that bai! Chup lai man hinh loi o tren neu can ho tro.
     if "%~1" neq "--no-pause" pause
     exit /b 1
 )
