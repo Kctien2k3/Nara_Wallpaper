@@ -11,7 +11,7 @@
     <ApplicationTitle>Nara Wallpaper</ApplicationTitle>
     <Product>Nara Wallpaper (Nara Records Eco — by Tom Kei)</Product>
     <Company>Nara Records Eco</Company>
-    <Version>2.0.4</Version>
+    <Version>2.0.5</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>

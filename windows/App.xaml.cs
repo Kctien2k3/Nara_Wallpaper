@@ -142,10 +142,25 @@ namespace KMO_LiveWallpaper
                 Log("Screen saver mode invoked via /s.");
                 LockScreenManager.Instance.StartScreenSaver();
             }
-            else if (!isBackground)
+            else
             {
-                Log("Showing MainWindow...");
-                ShowMainWindow();
+                if (!isBackground)
+                {
+                    Log("Showing MainWindow...");
+                    ShowMainWindow();
+                }
+
+                // Tự động kiểm tra bản cập nhật đúng 1 lần sau khi mở app (4 giây, 0% CPU chạy nền)
+                var startupUpdateTimer = new System.Windows.Threading.DispatcherTimer
+                {
+                    Interval = TimeSpan.FromSeconds(4)
+                };
+                startupUpdateTimer.Tick += async (s, args) =>
+                {
+                    startupUpdateTimer.Stop();
+                    await WallpaperManager.Instance.CheckForUpdatesAsync(false);
+                };
+                startupUpdateTimer.Start();
             }
             Log("Startup complete.");
         }

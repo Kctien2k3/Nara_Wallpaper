@@ -134,10 +134,11 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var menuStatusItem: NSMenuItem!
     var menuCheckUpdateItem: NSMenuItem?
 
-    // Bộ tự động cập nhật (Zero-Polling: chỉ kiểm tra khi mở app / mở cài đặt, 0% CPU chạy nền)
-    let currentAppVersion = "2.0.4"
-    let updateManifestURL = "https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/version.json"
+    // Bộ tự động cập nhật (Mở app → tự check 1 lần → tự tải & mở trình cài bản mới, 0% CPU chạy nền)
+    let currentAppVersion = "2.0.5"
+    let updateManifestURL = "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/version.json"
     var lastUpdateCheckAt: Date = .distantPast
+    var attemptedAutoUpdateVersion: String?
     var availableUpdateVersion: String?
     var availableUpdateDownloadURL: String?
     var availableUpdateNotes: String?
@@ -2553,7 +2554,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 }
 
                 let macURL = (json["mac_pkg_url"] as? String)
-                    ?? "https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/KMO_LiveWallpaper-macOS-Installer.pkg"
+                    ?? "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/Nara_Wallpaper-macOS-Installer.pkg"
                 let notes = json["notes"] as? String ?? ""
 
                 if latestVer.compare(self.currentAppVersion, options: .numeric) == .orderedDescending {
@@ -2566,6 +2567,11 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
                     if userInitiated {
                         self.handleUpdateButtonClicked()
+                    } else if !self.isDownloadingUpdate && self.attemptedAutoUpdateVersion != latestVer,
+                              let dlURL = URL(string: macURL) {
+                        // Tự động tải & mở trình cài đặt ngay 1 lần khi mở app phát hiện bản mới (0% CPU nền)
+                        self.attemptedAutoUpdateVersion = latestVer
+                        self.downloadAndInstallUpdate(from: dlURL, version: latestVer, silentFailure: true)
                     }
                 } else {
                     self.availableUpdateVersion = nil
@@ -2586,9 +2592,20 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }.resume()
     }
 
-    private func downloadAndInstallUpdate(from url: URL, version: String) {
+    private func setUpdateButtonTitle(_ text: String) {
+        let attr = NSAttributedString(
+            string: text,
+            attributes: [
+                .foregroundColor: NSColor.white,
+                .font: NSFont.systemFont(ofSize: 11.5, weight: .semibold)
+            ]
+        )
+        updateAvailableBtn?.attributedTitle = attr
+    }
+
+    private func downloadAndInstallUpdate(from url: URL, version: String, silentFailure: Bool = false) {
         isDownloadingUpdate = true
-        updateAvailableBtn?.title = "⏳ Đang tải..."
+        setUpdateButtonTitle("Đang tải...")
         updateAvailableBtn?.isEnabled = false
         menuCheckUpdateItem?.title = "⏳ Đang tải bản cập nhật v\(version)..."
 
@@ -2599,26 +2616,29 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 self.updateAvailableBtn?.isEnabled = true
 
                 guard error == nil, let tempURL = tempURL else {
-                    self.updateAvailableBtn?.title = "✨ Cập nhật v\(version)"
+                    self.setUpdateButtonTitle("Cập nhật mới")
                     self.menuCheckUpdateItem?.title = "✨ Có bản cập nhật mới (v\(version)) — Cài ngay!"
-                    let alert = NSAlert()
-                    alert.messageText = "Tải bản cập nhật thất bại"
-                    alert.informativeText = "Vui lòng thử lại sau ít phút."
-                    alert.alertStyle = .warning
-                    alert.addButton(withTitle: "Đóng")
-                    alert.runModal()
+                    if !silentFailure {
+                        let alert = NSAlert()
+                        alert.messageText = "Tải bản cập nhật thất bại"
+                        alert.informativeText = "Vui lòng thử lại sau ít phút."
+                        alert.alertStyle = .warning
+                        alert.addButton(withTitle: "Đóng")
+                        alert.runModal()
+                    }
                     return
                 }
 
                 let destURL = URL(fileURLWithPath: NSTemporaryDirectory())
-                    .appendingPathComponent("KMO_Live_V2_Update_\(version).pkg")
+                    .appendingPathComponent("Nara_Wallpaper_Update_\(version).pkg")
                 try? FileManager.default.removeItem(at: destURL)
                 do {
                     try FileManager.default.moveItem(at: tempURL, to: destURL)
-                    self.updateAvailableBtn?.title = "✅ Mở trình cài đặt..."
+                    self.setUpdateButtonTitle("Cập nhật mới")
+                    self.menuCheckUpdateItem?.title = "✅ Mở trình cài đặt v\(version)..."
                     NSWorkspace.shared.open(destURL)
                 } catch {
-                    self.updateAvailableBtn?.title = "✨ Cập nhật v\(version)"
+                    self.setUpdateButtonTitle("Cập nhật mới")
                 }
             }
         }.resume()

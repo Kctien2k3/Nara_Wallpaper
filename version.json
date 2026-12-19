@@ -1,8 +1,9 @@
 {
-  "version": "2.0.4",
+  "version": "2.0.5",
   "name": "Nara Wallpaper",
-  "mac_pkg_url": "https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/Nara_Wallpaper-macOS-Installer.pkg",
-  "mac_dmg_url": "https://raw.githubusercontent.com/Kctien2k3/KMO_LiveWallpaper/main/Nara_Wallpaper.dmg",
+  "mac_pkg_url": "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/Nara_Wallpaper-macOS-Installer.pkg",
+  "mac_dmg_url": "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/Nara_Wallpaper.dmg",
+  "win_exe_url": "https://github.com/Kctien2k3/Nara_Wallpaper/releases/latest/download/Nara_Wallpaper.exe",
   "win_zip_url": "https://github.com/Kctien2k3/Nara_Wallpaper/archive/refs/heads/main.zip",
-  "notes": "- Đổi hoàn toàn tên ứng dụng hệ thống thành Nara Wallpaper.app\n- Di chuyển nút 'Cập nhật mới' màu xanh biển lên góc phải Header\n- Cập nhật chữ ký đáy: Nara Records Eco — by Tom Kei & nhãn V2 (14.12.26)"
+  "notes": "- Nâng cấp Auto-Updater: Mở app → tự check đúng 1 lần → tự tải & tự mở/thay thế bản mới (0% CPU chạy nền)\n- Windows: Tự động tải & tự thay thế Nara_Wallpaper.exe khi có bản mới\n- macOS: Tự động tải & mở trình cài đặt Nara_Wallpaper-macOS-Installer.pkg khi có bản mới"
 }

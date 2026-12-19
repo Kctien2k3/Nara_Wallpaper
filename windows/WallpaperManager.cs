@@ -63,13 +63,15 @@ namespace KMO_LiveWallpaper
         private double _smoothedCPU = 0.0;
         private string _currentLoadedVideoPath = string.Empty;
 
-        // Bộ tự động cập nhật (Zero-Polling: 0% CPU chạy nền)
-        public const string CurrentAppVersion = "2.0.4";
+        // Bộ tự động cập nhật (Mở app → tự check 1 lần → tự tải & tự thay thế file .exe, 0% CPU chạy nền)
+        public const string CurrentAppVersion = "2.0.5";
         public const string UpdateManifestUrl = "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/version.json";
         public string? AvailableUpdateVersion { get; private set; }
         public string? AvailableUpdateUrl { get; private set; }
         public string? AvailableUpdateNotes { get; private set; }
         private DateTime _lastUpdateCheckAt = DateTime.MinValue;
+        private string? _attemptedAutoUpdateVersion;
+        private bool _isDownloadingUpdate = false;
         public event Action<string?, string?, string?>? UpdateAvailableChanged;
 
         public WallpaperConfig Config => _config;
@@ -362,9 +364,11 @@ namespace KMO_LiveWallpaper
                 var root = doc.RootElement;
 
                 string latestVer = root.TryGetProperty("version", out var vProp) ? (vProp.GetString() ?? "") : "";
-                string winUrl = root.TryGetProperty("win_zip_url", out var uProp)
-                    ? (uProp.GetString() ?? "https://github.com/Kctien2k3/Nara_Wallpaper/releases/latest")
-                    : "https://github.com/Kctien2k3/Nara_Wallpaper/releases/latest";
+                string exeUrl = root.TryGetProperty("win_exe_url", out var eProp) ? (eProp.GetString() ?? "") : "";
+                string zipUrl = root.TryGetProperty("win_zip_url", out var uProp)
+                    ? (uProp.GetString() ?? "https://github.com/Kctien2k3/Nara_Wallpaper/archive/refs/heads/main.zip")
+                    : "https://github.com/Kctien2k3/Nara_Wallpaper/archive/refs/heads/main.zip";
+                string winUrl = !string.IsNullOrEmpty(exeUrl) ? exeUrl : zipUrl;
                 string notes = root.TryGetProperty("notes", out var nProp) ? (nProp.GetString() ?? "") : "";
 
                 if (Version.TryParse(latestVer, out var remoteV) && Version.TryParse(CurrentAppVersion, out var localV) && remoteV > localV)
@@ -373,6 +377,14 @@ namespace KMO_LiveWallpaper
                     AvailableUpdateUrl = winUrl;
                     AvailableUpdateNotes = notes;
                     UpdateAvailableChanged?.Invoke(latestVer, winUrl, notes);
+
+                    // Tự động tải & tự thay thế nếu có link file .exe trực tiếp (mỗi phiên bản chỉ tự thử 1 lần)
+                    if (!userInitiated && !_isDownloadingUpdate && _attemptedAutoUpdateVersion != latestVer &&
+                        !string.IsNullOrEmpty(exeUrl) && exeUrl.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _attemptedAutoUpdateVersion = latestVer;
+                        _ = DownloadAndApplyExeUpdateAsync(exeUrl, latestVer);
+                    }
                 }
                 else
                 {
@@ -399,6 +411,68 @@ namespace KMO_LiveWallpaper
                         System.Windows.MessageBoxButton.OK,
                         System.Windows.MessageBoxImage.Warning);
                 }
+            }
+        }
+
+        private async System.Threading.Tasks.Task DownloadAndApplyExeUpdateAsync(string exeUrl, string version)
+        {
+            _isDownloadingUpdate = true;
+            try
+            {
+                string currentExe = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName ?? "";
+                if (string.IsNullOrEmpty(currentExe) || !File.Exists(currentExe)) return;
+
+                string tempExe = Path.Combine(Path.GetTempPath(), $"Nara_Wallpaper_Update_{version}.exe");
+                using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(3) };
+                http.DefaultRequestHeaders.UserAgent.ParseAdd($"Nara-Wallpaper-Win/{CurrentAppVersion}");
+                byte[] bytes = await http.GetByteArrayAsync(exeUrl);
+
+                // Xác thực file .exe hợp lệ (> 1 MB, không phải trang HTML lỗi)
+                if (bytes.Length < 1024 * 1024)
+                {
+                    App.Log($"[AutoUpdater] Downloaded file too small ({bytes.Length} bytes), skipping auto-replace.");
+                    return;
+                }
+
+                await File.WriteAllBytesAsync(tempExe, bytes);
+                string dir = Path.GetDirectoryName(currentExe) ?? "";
+                string scrPath = Path.Combine(dir, "Nara_Wallpaper.scr");
+                string helperCmd = Path.Combine(Path.GetTempPath(), "nara_wall_update.cmd");
+                int pid = Process.GetCurrentProcess().Id;
+
+                string script =
+                    "@echo off\r\n" +
+                    $"timeout /t 2 /nobreak >nul\r\n" +
+                    $"taskkill /F /PID {pid} >nul 2>nul\r\n" +
+                    $"copy /Y \"{tempExe}\" \"{currentExe}\" >nul\r\n" +
+                    $"if exist \"{scrPath}\" copy /Y \"{tempExe}\" \"{scrPath}\" >nul\r\n" +
+                    $"start \"\" \"{currentExe}\" --background\r\n" +
+                    $"del /F /Q \"{tempExe}\" >nul 2>nul\r\n" +
+                    "del /F /Q \"%~f0\" >nul 2>nul\r\n";
+                await File.WriteAllTextAsync(helperCmd, script, System.Text.Encoding.ASCII);
+
+                App.Log($"[AutoUpdater] Launching silent self-update to v{version}...");
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "cmd.exe",
+                    Arguments = $"/C \"{helperCmd}\"",
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                });
+
+                System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                {
+                    (System.Windows.Application.Current as App)?.ExitApplication();
+                });
+            }
+            catch (Exception ex)
+            {
+                App.Log($"[AutoUpdater] Auto-update download/apply failed: {ex.Message}");
+            }
+            finally
+            {
+                _isDownloadingUpdate = false;
             }
         }
 
