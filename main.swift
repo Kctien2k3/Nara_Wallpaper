@@ -135,7 +135,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var menuCheckUpdateItem: NSMenuItem?
 
     // Bộ tự động cập nhật (Mở app → tự check 1 lần → tự tải & mở trình cài bản mới, 0% CPU chạy nền)
-    let currentAppVersion = "2.0.10"
+    let currentAppVersion = "2.1.0"
     let updateManifestURL = "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/version.json"
     var lastUpdateCheckAt: Date = .distantPast
     var attemptedAutoUpdateVersion: String?
@@ -2572,11 +2572,6 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
                     if userInitiated {
                         self.handleUpdateButtonClicked()
-                    } else if !self.isDownloadingUpdate && self.attemptedAutoUpdateVersion != latestVer,
-                              let dlURL = URL(string: macURL) {
-                        // Tự động tải & mở trình cài đặt ngay 1 lần khi mở app phát hiện bản mới (0% CPU nền)
-                        self.attemptedAutoUpdateVersion = latestVer
-                        self.downloadAndInstallUpdate(from: dlURL, version: latestVer, silentFailure: true)
                     }
                 } else {
                     self.availableUpdateVersion = nil

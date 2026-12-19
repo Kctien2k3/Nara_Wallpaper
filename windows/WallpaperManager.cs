@@ -64,7 +64,7 @@ namespace KMO_LiveWallpaper
         private string _currentLoadedVideoPath = string.Empty;
 
         // Bộ tự động cập nhật (Mở app → tự check 1 lần → tự tải & tự thay thế file .exe, 0% CPU chạy nền)
-        public const string CurrentAppVersion = "2.0.10";
+        public const string CurrentAppVersion = "2.1.0";
         public const string UpdateManifestApiUrl = "https://api.github.com/repos/Kctien2k3/Nara_Wallpaper/contents/version.json?ref=main";
         public const string UpdateManifestUrl = "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/version.json";
         public string? AvailableUpdateVersion { get; private set; }
@@ -418,14 +418,8 @@ namespace KMO_LiveWallpaper
                     AvailableUpdateNotes = notes;
                     UpdateAvailableChanged?.Invoke(latestVer, winUrl, notes);
 
-                    // Tự động tải & tự thay thế nếu có link file .exe trực tiếp (mỗi phiên bản chỉ tự thử 1 lần)
-                    if (!userInitiated && !_isDownloadingUpdate && _attemptedAutoUpdateVersion != latestVer &&
-                        !string.IsNullOrEmpty(exeUrl) && exeUrl.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                    {
-                        _attemptedAutoUpdateVersion = latestVer;
-                        _ = DownloadAndApplyExeUpdateAsync(exeUrl, latestVer);
-                    }
-                    else if (userInitiated)
+                    // Chỉ tự động kiểm tra và hiện nút xanh chờ người dùng bấm — không tự tải/cài ngầm
+                    if (userInitiated)
                     {
                         string msg = $"Đã có phiên bản mới Nara Wallpaper v{latestVer}!\n";
                         if (!string.IsNullOrEmpty(notes)) msg += $"\nCó gì mới:\n{notes}\n";

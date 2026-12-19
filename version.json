@@ -1,9 +1,9 @@
 {
-  "version": "2.0.10",
+  "version": "2.1.0",
   "name": "Nara Wallpaper",
   "mac_pkg_url": "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/Nara_Wallpaper-macOS-Installer.pkg",
   "mac_dmg_url": "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/Nara_Wallpaper.dmg",
   "win_exe_url": "https://github.com/Kctien2k3/Nara_Wallpaper/releases/latest/download/Nara_Wallpaper.exe",
   "win_zip_url": "https://github.com/Kctien2k3/Nara_Wallpaper/archive/refs/heads/main.zip",
-  "notes": "- v2.0.10 (19.12.26): Nhúng sẵn GPU pixel shader ps_2_0 (Tương phản & Độ rực rỡ hoạt động ngay trên mọi máy Windows), bỏ thẻ Lock Screen/Screen Saver trên Windows, đổi nút Thu nhỏ thành nút Cập nhật trên cả Windows & macOS"
+  "notes": "- v2.1.0 (19.12.26): Bỏ tự động tải/cài ngầm — chỉ tự kiểm tra bản mới và hiện nút xanh chờ người dùng bấm cập nhật trên cả macOS & Windows"
 }
