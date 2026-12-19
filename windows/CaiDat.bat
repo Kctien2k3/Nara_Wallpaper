@@ -2,17 +2,20 @@
 chcp 65001 >nul
 setlocal
 
+echo ==================================================
+echo   CAI DAT NARA WALLPAPER (WINDOWS)
+echo ==================================================
+
 if exist "%USERPROFILE%\tools\dotnet\dotnet.exe" (
     set "PATH=%USERPROFILE%\tools\dotnet;%PATH%"
     set "DOTNET_ROOT=%USERPROFILE%\tools\dotnet"
 ) else if exist "%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe" (
     set "PATH=%LOCALAPPDATA%\Microsoft\dotnet;%PATH%"
     set "DOTNET_ROOT=%LOCALAPPDATA%\Microsoft\dotnet"
+) else if exist "%ProgramFiles%\dotnet\dotnet.exe" (
+    set "PATH=%ProgramFiles%\dotnet;%PATH%"
+    set "DOTNET_ROOT=%ProgramFiles%\dotnet"
 )
-
-echo ==================================================
-echo   CÀI ĐẶT NARA WALLPAPER (WINDOWS)
-echo ==================================================
 
 set "TARGET_DIR=%LOCALAPPDATA%\Nara_Wallpaper"
 set "OLD_DIR=%LOCALAPPDATA%\KMO_LiveWallpaper"
@@ -23,18 +26,24 @@ if not exist "%EXE_SRC%" (
 )
 
 if not exist "%EXE_SRC%" (
-    echo [⚙️] Đang tự động biên dịch ứng dụng...
+    echo [INFO] Chua co file exe, dang tu dong bien dich ung dung...
     call "%~dp0build.bat" --no-pause
+    if errorlevel 1 (
+        echo.
+        echo [LOI] Khong the bien dich Nara Wallpaper. Xem thong bao loi o tren!
+        pause
+        exit /b 1
+    )
     set "EXE_SRC=%~dp0publish\Nara_Wallpaper.exe"
 )
 
 if not exist "%EXE_SRC%" (
-    echo [❌] Không tìm thấy tệp Nara_Wallpaper.exe để cài đặt!
-    ping 127.0.0.1 -n 4 >nul
+    echo [LOI] Khong tim thay tep Nara_Wallpaper.exe de cai dat!
+    pause
     exit /b 1
 )
 
-echo [🧹] Đang dọn dẹp phiên bản cũ (KMO_LiveWallpaper) nếu có...
+echo [1/4] Dang don dep phien ban cu (KMO_LiveWallpaper) neu co...
 taskkill /F /IM KMO_LiveWallpaper.exe >nul 2>nul
 taskkill /F /IM Nara_Wallpaper.exe >nul 2>nul
 if exist "%OLD_DIR%" rmdir /S /Q "%OLD_DIR%" >nul 2>nul
@@ -43,7 +52,7 @@ del /F /Q "%APPDATA%\Microsoft\Windows\Start Menu\Programs\KMO Live Wallpaper.ln
 del /F /Q "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\KMO Live Wallpaper.lnk" >nul 2>nul
 reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "KMO_LiveWallpaper" /f >nul 2>nul
 
-echo [📦] Đang cài đặt vào: %TARGET_DIR% ...
+echo [2/4] Dang cai dat vao: %TARGET_DIR% ...
 if not exist "%TARGET_DIR%" mkdir "%TARGET_DIR%"
 copy /Y "%EXE_SRC%" "%TARGET_DIR%\Nara_Wallpaper.exe" >nul
 copy /Y "%EXE_SRC%" "%TARGET_DIR%\Nara_Wallpaper.scr" >nul
@@ -54,13 +63,13 @@ if exist "%~dp0default_dark.mp4" copy /Y "%~dp0default_dark.mp4" "%TARGET_DIR%\d
 if exist "%~dp0publish\default_light.mp4" copy /Y "%~dp0publish\default_light.mp4" "%TARGET_DIR%\default_light.mp4" >nul
 if exist "%~dp0publish\default_dark.mp4" copy /Y "%~dp0publish\default_dark.mp4" "%TARGET_DIR%\default_dark.mp4" >nul
 
-echo [🔗] Đang tạo biểu tượng lối tắt Nara Wallpaper ngoài Desktop và Start Menu...
-powershell -NoProfile -Command "$ws = New-Object -ComObject WScript.Shell; $d = [System.IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'Nara Wallpaper.lnk'); $s = $ws.CreateShortcut($d); $s.TargetPath = '%TARGET_DIR%\Nara_Wallpaper.exe'; $s.WorkingDirectory = '%TARGET_DIR%'; $s.IconLocation = '%TARGET_DIR%\Nara_Wallpaper.exe,0'; $s.Description = 'Nara Wallpaper'; $s.Save(); $sm = [System.IO.Path]::Combine([Environment]::GetFolderPath('Programs'), 'Nara Wallpaper.lnk'); $s2 = $ws.CreateShortcut($sm); $s2.TargetPath = '%TARGET_DIR%\Nara_Wallpaper.exe'; $s2.WorkingDirectory = '%TARGET_DIR%'; $s2.IconLocation = '%TARGET_DIR%\Nara_Wallpaper.exe,0'; $s2.Description = 'Nara Wallpaper'; $s2.Save()"
+echo [3/4] Dang tao bieu tuong loi tat Nara Wallpaper ngoai Desktop va Start Menu...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $d = [System.IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'Nara Wallpaper.lnk'); $s = $ws.CreateShortcut($d); $s.TargetPath = Join-Path $env:LOCALAPPDATA 'Nara_Wallpaper\Nara_Wallpaper.exe'; $s.WorkingDirectory = Join-Path $env:LOCALAPPDATA 'Nara_Wallpaper'; $s.IconLocation = (Join-Path $env:LOCALAPPDATA 'Nara_Wallpaper\Nara_Wallpaper.exe') + ',0'; $s.Description = 'Nara Wallpaper'; $s.Save(); $sm = [System.IO.Path]::Combine([Environment]::GetFolderPath('Programs'), 'Nara Wallpaper.lnk'); $s2 = $ws.CreateShortcut($sm); $s2.TargetPath = Join-Path $env:LOCALAPPDATA 'Nara_Wallpaper\Nara_Wallpaper.exe'; $s2.WorkingDirectory = Join-Path $env:LOCALAPPDATA 'Nara_Wallpaper'; $s2.IconLocation = (Join-Path $env:LOCALAPPDATA 'Nara_Wallpaper\Nara_Wallpaper.exe') + ',0'; $s2.Description = 'Nara Wallpaper'; $s2.Save()"
 
-echo [🚀] Đang khởi chạy Nara Wallpaper...
+echo [4/4] Dang khoi chay Nara Wallpaper...
 start "" "%TARGET_DIR%\Nara_Wallpaper.exe"
 
 echo ==================================================
-echo   ✅ CÀI ĐẶT HOÀN TẤT! NARA WALLPAPER ĐÃ KHỞI CHẠY.
+echo   CAI DAT HOAN TAT! NARA WALLPAPER DA KHOI CHAY.
 echo ==================================================
 timeout /t 3 >nul 2>nul || ping 127.0.0.1 -n 4 >nul
