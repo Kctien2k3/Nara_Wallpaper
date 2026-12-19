@@ -64,7 +64,7 @@ namespace KMO_LiveWallpaper
         private string _currentLoadedVideoPath = string.Empty;
 
         // Bộ tự động cập nhật (Mở app → tự check 1 lần → tự tải & tự thay thế file .exe, 0% CPU chạy nền)
-        public const string CurrentAppVersion = "2.0.8";
+        public const string CurrentAppVersion = "2.0.9";
         public const string UpdateManifestUrl = "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/version.json";
         public string? AvailableUpdateVersion { get; private set; }
         public string? AvailableUpdateUrl { get; private set; }

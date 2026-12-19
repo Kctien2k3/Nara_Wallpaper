@@ -1,9 +1,9 @@
 {
-  "version": "2.0.8",
+  "version": "2.0.9",
   "name": "Nara Wallpaper",
   "mac_pkg_url": "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/Nara_Wallpaper-macOS-Installer.pkg",
   "mac_dmg_url": "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/Nara_Wallpaper.dmg",
   "win_exe_url": "https://github.com/Kctien2k3/Nara_Wallpaper/releases/latest/download/Nara_Wallpaper.exe",
   "win_zip_url": "https://github.com/Kctien2k3/Nara_Wallpaper/archive/refs/heads/main.zip",
-  "notes": "- Hiển thị động số phiên bản v2.0.8 (19.12.26) ngay ở góc dưới bên phải trên cả macOS & Windows để dễ nhận biết sau mỗi lần cập nhật"
+  "notes": "- v2.0.9 (19.12.26): Bật lại bộ lọc màu GPU (Tương phản & Độ rực rỡ) trên Windows bằng pixel shader biên dịch chuẩn fxc.exe & tự động ghi đè video 4K H.264 mới khi nâng cấp"
 }
