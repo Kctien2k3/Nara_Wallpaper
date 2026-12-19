@@ -7,7 +7,7 @@
 > **Bấm trực tiếp vào nút bên dưới, trình duyệt sẽ TỰ ĐỘNG TẢI file cài đặt về máy. Tải xong chỉ cần nhấp đúp để cài đặt như mọi ứng dụng bình thường!**
 
 [![Tải cho macOS](https://img.shields.io/badge/T%E1%BA%A3i%20cho%20macOS-00C853?style=for-the-badge&logo=apple&logoColor=white)](https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/Nara_Wallpaper-macOS-Installer.pkg)
-[![Tải cho Windows](https://img.shields.io/badge/T%E1%BA%A3i%20cho%20Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Kctien2k3/Nara_Wallpaper/releases/latest)
+[![Tải cho Windows](https://img.shields.io/badge/T%E1%BA%A3i%20cho%20Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Kctien2k3/Nara_Wallpaper/archive/refs/heads/main.zip)
 
 - **Cài xong có sẵn ngay bộ đôi hình nền 4K Ngày (Light) & Đêm (Dark)** — tự động đổi đúng `06:00` sáng & `18:00` tối, tối ưu sẵn toàn bộ thông số hiển thị.
 - **Tự động cập nhật về sau**: Cài xong 1 lần duy nhất, từ các bản cập nhật sau ứng dụng sẽ tự hiện nút **`✨ Cập nhật mới`** ngay trên giao diện để bạn bấm cài đặt tự động.
