@@ -481,9 +481,19 @@ namespace KMO_LiveWallpaper
             OnWallpaperStateChanged();
         }
 
-        private void BtnMinimize_Click(object sender, RoutedEventArgs e)
+        private async void BtnCheckUpdate_Click(object sender, RoutedEventArgs e)
         {
-            WindowState = WindowState.Minimized;
+            BtnCheckUpdate.IsEnabled = false;
+            BtnCheckUpdate.Content = "Đang kiểm tra...";
+            try
+            {
+                await WallpaperManager.Instance.CheckForUpdatesAsync(true);
+            }
+            finally
+            {
+                BtnCheckUpdate.Content = "Cập nhật";
+                BtnCheckUpdate.IsEnabled = true;
+            }
         }
 
         private void BtnHide_Click(object sender, RoutedEventArgs e)

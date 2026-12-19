@@ -541,7 +541,7 @@
                 <!-- Row 1: Action Buttons -->
                 <UniformGrid Grid.Row="1" Columns="4">
                     <Button x:Name="BtnPlayPause" Content="Tạm dừng" Margin="0,0,4,0" Height="28" Style="{StaticResource ModernBtn}" Click="BtnPlayPause_Click" />
-                    <Button Content="Thu nhỏ" Margin="2,0,2,0" Height="28" Style="{StaticResource ModernBtn}" Click="BtnMinimize_Click" />
+                    <Button x:Name="BtnCheckUpdate" Content="Cập nhật" ToolTip="Kiểm tra bản cập nhật mới" Margin="2,0,2,0" Height="28" Style="{StaticResource ModernBtn}" Click="BtnCheckUpdate_Click" />
                     <Button Content="Ẩn khay" Margin="2,0,2,0" Height="28" Style="{StaticResource ModernBtn}" Click="BtnHide_Click" />
                     <Button Content="Thoát" Margin="4,0,0,0" Height="28" Style="{StaticResource DangerBtn}" Click="BtnExit_Click" />
                 </UniformGrid>
