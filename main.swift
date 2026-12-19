@@ -1251,10 +1251,11 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         playPauseBtn?.frame = NSRect(x: margin, y: btnY, width: btnW, height: btnH)
         visualEffect.addSubview(playPauseBtn!)
 
-        let minimizeBtn = NSButton(title: "Thu nhỏ", target: self, action: #selector(miniaturizeWindow))
-        minimizeBtn.bezelStyle = .rounded
-        minimizeBtn.frame = NSRect(x: margin + btnW + 8, y: btnY, width: btnW, height: btnH)
-        visualEffect.addSubview(minimizeBtn)
+        let checkUpdateBtn = NSButton(title: "Cập nhật", target: self, action: #selector(handleUpdateMenuAction))
+        checkUpdateBtn.bezelStyle = .rounded
+        checkUpdateBtn.toolTip = "Kiểm tra bản cập nhật mới"
+        checkUpdateBtn.frame = NSRect(x: margin + btnW + 8, y: btnY, width: btnW, height: btnH)
+        visualEffect.addSubview(checkUpdateBtn)
 
         let hideBtn = NSButton(title: "Ẩn khay", target: self, action: #selector(hideToBackground))
         hideBtn.bezelStyle = .rounded
