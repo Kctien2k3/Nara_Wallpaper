@@ -1,9 +1,9 @@
 {
-  "version": "2.0.6",
+  "version": "2.0.7",
   "name": "Nara Wallpaper",
   "mac_pkg_url": "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/Nara_Wallpaper-macOS-Installer.pkg",
   "mac_dmg_url": "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/Nara_Wallpaper.dmg",
   "win_exe_url": "https://github.com/Kctien2k3/Nara_Wallpaper/releases/latest/download/Nara_Wallpaper.exe",
   "win_zip_url": "https://github.com/Kctien2k3/Nara_Wallpaper/archive/refs/heads/main.zip",
-  "notes": "- Tối ưu dung lượng video mặc định Light 4K HEVC (giảm ~16 MB mỗi gói cài, ~96 MB tổng repo)\n- Đồng bộ bản build nhẹ nhanh cho Windows (15-45 giây ở bước 2/3)\n- Giữ nguyên chất lượng 4K sắc nét và cơ chế tự check/tự cài khi mở app"
+  "notes": "- Sửa triệt để lỗi màn hình đen khi mới cài đặt trên cả Windows & macOS\n- Chuyển 2 video mặc định Light/Dark sang chuẩn 4K H.264 (avc1) siêu nhẹ (10MB + 7MB) chạy 100% trên mọi máy không cần cài codec\n- Khắc phục bộ lọc shader Windows & luôn nạp sẵn khung hình đầu tiên khi mở app macOS"
 }

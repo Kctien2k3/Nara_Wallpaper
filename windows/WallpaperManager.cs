@@ -64,7 +64,7 @@ namespace KMO_LiveWallpaper
         private string _currentLoadedVideoPath = string.Empty;
 
         // Bộ tự động cập nhật (Mở app → tự check 1 lần → tự tải & tự thay thế file .exe, 0% CPU chạy nền)
-        public const string CurrentAppVersion = "2.0.6";
+        public const string CurrentAppVersion = "2.0.7";
         public const string UpdateManifestUrl = "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/version.json";
         public string? AvailableUpdateVersion { get; private set; }
         public string? AvailableUpdateUrl { get; private set; }
@@ -163,26 +163,31 @@ namespace KMO_LiveWallpaper
 
                 string targetPath = Path.Combine(appDataDir, fileName);
 
-                // 1. Đã có sẵn trong AppData và có dung lượng hợp lệ (> 500KB)
-                if (File.Exists(targetPath) && new FileInfo(targetPath).Length > 512 * 1024)
-                {
-                    return targetPath;
-                }
-
-                // 2. Kiểm tra tệp nằm cùng thư mục với tệp exe
+                // 1. Ưu tiên tệp nằm cùng thư mục với tệp exe (tự cập nhật nếu dung lượng khác bản cũ trong AppData)
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory;
                 string localDefault = Path.Combine(baseDir, fileName);
                 if (File.Exists(localDefault) && new FileInfo(localDefault).Length > 512 * 1024)
                 {
-                    try
+                    long localLen = new FileInfo(localDefault).Length;
+                    if (!File.Exists(targetPath) || new FileInfo(targetPath).Length != localLen)
                     {
-                        File.Copy(localDefault, targetPath, true);
-                        return targetPath;
+                        try
+                        {
+                            File.Copy(localDefault, targetPath, true);
+                            return targetPath;
+                        }
+                        catch
+                        {
+                            return localDefault;
+                        }
                     }
-                    catch
-                    {
-                        return localDefault;
-                    }
+                    return targetPath;
+                }
+
+                // 2. Đã có sẵn trong AppData và có dung lượng hợp lệ (> 500KB)
+                if (File.Exists(targetPath) && new FileInfo(targetPath).Length > 512 * 1024)
+                {
+                    return targetPath;
                 }
 
                 // 3. Trích xuất từ Embedded Resource tích hợp sẵn trong file exe

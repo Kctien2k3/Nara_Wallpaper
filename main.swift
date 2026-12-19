@@ -135,7 +135,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var menuCheckUpdateItem: NSMenuItem?
 
     // Bộ tự động cập nhật (Mở app → tự check 1 lần → tự tải & mở trình cài bản mới, 0% CPU chạy nền)
-    let currentAppVersion = "2.0.6"
+    let currentAppVersion = "2.0.7"
     let updateManifestURL = "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/version.json"
     var lastUpdateCheckAt: Date = .distantPast
     var attemptedAutoUpdateVersion: String?
@@ -1999,8 +1999,11 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 // Thay thế trực tiếp AVPlayerItem trên cùng 1 AVPlayer duy nhất: 0% chớp hình, 0 đẻ thêm VTDecoderXPCService
                 player.replaceCurrentItem(with: item)
                 player.isMuted = isMuted
+                // Đảm bảo khung hình đầu tiên luôn được giải mã ngay, tuyệt đối không bị màn hình đen khi mới cài!
+                player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
             }
 
+            fileLabel?.stringValue = url.lastPathComponent
             applyLayerTransformAndGravity()
             userPaused = false
             pausedByCeiling = false
@@ -2148,11 +2151,12 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func resolvedScheduledVideoURL(now: Date = Date()) -> URL? {
-        let path = isCurrentlyDaytime(now: now) ? dayVideoPath : nightVideoPath
+        let isDay = isCurrentlyDaytime(now: now)
+        let path = isDay ? dayVideoPath : nightVideoPath
         if !path.isEmpty && FileManager.default.fileExists(atPath: path) {
             return URL(fileURLWithPath: path)
         }
-        return nil
+        return isDay ? defaultBundledLightVideoURL : defaultBundledDarkVideoURL
     }
 
     func nextDayNightTransitionDate(after now: Date = Date()) -> Date {
