@@ -1007,12 +1007,10 @@ namespace KMO_LiveWallpaper
             try
             {
                 using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", false);
-                if (key?.GetValue("KMO_LiveWallpaper") != null) return true;
+                if (key?.GetValue("Nara_Wallpaper") != null || key?.GetValue("KMO_LiveWallpaper") != null) return true;
 
-                string startupShortcut = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.Startup),
-                    "KMO Live Wallpaper.lnk");
-                return File.Exists(startupShortcut);
+                string startupFolder = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+                return File.Exists(Path.Combine(startupFolder, "Nara Wallpaper.lnk"));
             }
             catch
             {
@@ -1029,65 +1027,38 @@ namespace KMO_LiveWallpaper
 
                 string installedExe = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "KMO_LiveWallpaper", "KMO_LiveWallpaper.exe");
+                    "Nara_Wallpaper", "Nara_Wallpaper.exe");
                 string exePath = File.Exists(installedExe) ? installedExe : (Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName ?? "");
 
-                // 1. Ghi Registry Run
+                // 1. Ghi Registry Run (dọn khóa cũ KMO_LiveWallpaper nếu còn)
                 using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
                 if (key != null)
                 {
+                    key.DeleteValue("KMO_LiveWallpaper", false);
                     if (enable)
                     {
                         if (!string.IsNullOrEmpty(exePath))
                         {
-                            key.SetValue("KMO_LiveWallpaper", $"\"{exePath}\" --background");
+                            key.SetValue("Nara_Wallpaper", $"\"{exePath}\" --background");
                         }
                     }
                     else
                     {
-                        key.DeleteValue("KMO_LiveWallpaper", false);
+                        key.DeleteValue("Nara_Wallpaper", false);
                     }
                 }
 
-                // 2. Đồng bộ phím tắt trong thư mục Startup
+                // 2. Dọn phím tắt Startup cũ (tránh mở 2 lần cùng lúc với Registry Run)
                 string startupFolder = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
-                string shortcutPath = Path.Combine(startupFolder, "KMO Live Wallpaper.lnk");
-                if (enable)
-                {
-                    if (!string.IsNullOrEmpty(exePath) && File.Exists(exePath))
-                    {
-                        CreateStartupShortcut(shortcutPath, exePath);
-                    }
-                }
-                else
-                {
-                    if (File.Exists(shortcutPath))
-                    {
-                        File.Delete(shortcutPath);
-                    }
-                }
+                string oldShortcut = Path.Combine(startupFolder, "KMO Live Wallpaper.lnk");
+                if (File.Exists(oldShortcut)) File.Delete(oldShortcut);
+                string shortcutPath = Path.Combine(startupFolder, "Nara Wallpaper.lnk");
+                if (File.Exists(shortcutPath)) File.Delete(shortcutPath);
             }
             catch (Exception ex)
             {
                 App.Log($"[SetAutoLaunchStartup ERROR] {ex.Message}");
             }
-        }
-
-        private static void CreateStartupShortcut(string shortcutPath, string targetExe)
-        {
-            try
-            {
-                Type? shellType = Type.GetTypeFromProgID("WScript.Shell");
-                if (shellType == null) return;
-                dynamic shell = Activator.CreateInstance(shellType)!;
-                dynamic shortcut = shell.CreateShortcut(shortcutPath);
-                shortcut.TargetPath = targetExe;
-                shortcut.Arguments = "--background";
-                shortcut.WorkingDirectory = Path.GetDirectoryName(targetExe);
-                shortcut.Description = "KMO Live Wallpaper";
-                shortcut.Save();
-            }
-            catch { }
         }
 
         public static (TimeSpan Duration, int Width, int Height) GetVideoMetadata(string filePath)

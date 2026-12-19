@@ -3,7 +3,8 @@
   "name": "Nara Wallpaper",
   "mac_pkg_url": "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/Nara_Wallpaper-macOS-Installer.pkg",
   "mac_dmg_url": "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/Nara_Wallpaper.dmg",
+  "win_setup_url": "https://github.com/Kctien2k3/Nara_Wallpaper/releases/latest/download/Nara_Wallpaper-Setup.exe",
   "win_exe_url": "https://github.com/Kctien2k3/Nara_Wallpaper/releases/latest/download/Nara_Wallpaper.exe",
   "win_zip_url": "https://github.com/Kctien2k3/Nara_Wallpaper/archive/refs/heads/main.zip",
-  "notes": "- v2.1.0 (19.12.26): Bỏ tự động tải/cài ngầm — chỉ tự kiểm tra bản mới và hiện nút xanh chờ người dùng bấm cập nhật trên cả macOS & Windows"
+  "notes": "- v2.1.0 (19.12.26): Bỏ tự động tải/cài ngầm — chỉ tự kiểm tra bản mới và hiện nút xanh chờ người dùng bấm cập nhật trên cả macOS & Windows; thêm bộ cài Windows chuẩn (Nara_Wallpaper-Setup.exe) & sửa tự khởi động cùng Windows theo đúng đường dẫn Nara_Wallpaper"
 }
