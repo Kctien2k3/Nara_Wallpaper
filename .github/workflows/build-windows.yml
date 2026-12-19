@@ -1,0 +1,56 @@
+name: Build Windows EXE Release
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Setup .NET 8.0
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Build Standalone Nara_Wallpaper.exe (Self-Contained x64)
+      run: |
+        dotnet publish windows/KMO_LiveWallpaper.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/win-x64
+        copy windows\CaiDat.bat publish\win-x64\
+        copy windows\GoCaiDat.bat publish\win-x64\
+        if (Test-Path windows\app.ico) { copy windows\app.ico publish\win-x64\ }
+        if (Test-Path windows\app.png) { copy windows\app.png publish\win-x64\ }
+        if (Test-Path windows\default_light.mp4) { copy windows\default_light.mp4 publish\win-x64\ }
+        if (Test-Path windows\default_dark.mp4) { copy windows\default_dark.mp4 publish\win-x64\ }
+        Compress-Archive -Path publish\win-x64\* -DestinationPath Nara_Wallpaper-Windows-x64.zip -Force
+
+    - name: Upload Windows Build Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: Nara_Wallpaper-Windows-x64
+        path: |
+          publish/win-x64/Nara_Wallpaper.exe
+          Nara_Wallpaper-Windows-x64.zip
+
+    - name: Publish Nara_Wallpaper.exe to Latest GitHub Release
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: latest-win
+        name: Nara Wallpaper (Windows x64)
+        make_latest: true
+        files: |
+          publish/win-x64/Nara_Wallpaper.exe
+          Nara_Wallpaper-Windows-x64.zip
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
