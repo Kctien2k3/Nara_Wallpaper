@@ -152,7 +152,8 @@ namespace KMO_LiveWallpaper
             TxtDayVideoName.Text = string.IsNullOrEmpty(config.DayVideoPath) ? "Chưa chọn" : Path.GetFileName(config.DayVideoPath);
             TxtNightVideoName.Text = string.IsNullOrEmpty(config.NightVideoPath) ? "Chưa chọn" : Path.GetFileName(config.NightVideoPath);
 
-            // Nút cập nhật nếu đã phát hiện bản mới
+            // Nút cập nhật & nhãn phiên bản động ở góc phải đáy
+            TxtVersionFooter.Text = $"v{WallpaperManager.CurrentAppVersion} (19.12.26)";
             BtnUpdateAvailable.Visibility = string.IsNullOrEmpty(WallpaperManager.Instance.AvailableUpdateVersion)
                 ? Visibility.Collapsed
                 : Visibility.Visible;

@@ -581,7 +581,7 @@
 
                 <!-- Row 2: Brand Signature & Version -->
                 <DockPanel Grid.Row="2" Margin="0,8,0,0">
-                    <TextBlock Text="V2 (14.12.26)" DockPanel.Dock="Right" Foreground="#777777" FontSize="10.5" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtVersionFooter" Text="v2.0.8 (19.12.26)" DockPanel.Dock="Right" Foreground="#777777" FontSize="10.5" VerticalAlignment="Center" />
                     <TextBlock Text="Nara Records Eco — by Tom Kei" Foreground="#8E8E93" FontSize="10.5" VerticalAlignment="Center" />
                 </DockPanel>
             </Grid>

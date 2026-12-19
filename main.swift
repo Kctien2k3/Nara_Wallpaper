@@ -135,7 +135,7 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var menuCheckUpdateItem: NSMenuItem?
 
     // Bộ tự động cập nhật (Mở app → tự check 1 lần → tự tải & mở trình cài bản mới, 0% CPU chạy nền)
-    let currentAppVersion = "2.0.7"
+    let currentAppVersion = "2.0.8"
     let updateManifestURL = "https://raw.githubusercontent.com/Kctien2k3/Nara_Wallpaper/main/version.json"
     var lastUpdateCheckAt: Date = .distantPast
     var attemptedAutoUpdateVersion: String?
@@ -1267,13 +1267,13 @@ class WallpaperAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         quitBtn.frame = NSRect(x: margin + (btnW + 8) * 3, y: btnY, width: btnW, height: btnH)
         visualEffect.addSubview(quitBtn)
 
-        // Dòng chữ ký đáy chân giao diện: Nara Records Eco — by Tom Kei + Góc phải ghi version V2 (14.12.26)
-        let brandFooter = makeLabel("Nara Records Eco — by Tom Kei", frame: NSRect(x: margin, y: 6, width: cardW - 110, height: 15), bold: false, size: 10.5, secondary: true)
+        // Dòng chữ ký đáy chân giao diện: Nara Records Eco — by Tom Kei + Góc phải ghi version động
+        let brandFooter = makeLabel("Nara Records Eco — by Tom Kei", frame: NSRect(x: margin, y: 6, width: cardW - 140, height: 15), bold: false, size: 10.5, secondary: true)
         brandFooter.alignment = .left
         brandFooter.textColor = NSColor.secondaryLabelColor.withAlphaComponent(0.75)
         visualEffect.addSubview(brandFooter)
 
-        let versionFooter = makeLabel("V2 (14.12.26)", frame: NSRect(x: margin + cardW - 110, y: 6, width: 110, height: 15), bold: false, size: 10.5, secondary: true)
+        let versionFooter = makeLabel("v\(currentAppVersion) (19.12.26)", frame: NSRect(x: margin + cardW - 140, y: 6, width: 140, height: 15), bold: false, size: 10.5, secondary: true)
         versionFooter.alignment = .right
         versionFooter.textColor = NSColor.secondaryLabelColor.withAlphaComponent(0.65)
         visualEffect.addSubview(versionFooter)
